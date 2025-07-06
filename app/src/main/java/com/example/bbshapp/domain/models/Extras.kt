@@ -1,0 +1,15 @@
+package com.example.bbshapp.domain.models
+
+import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.Exclude
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Extras(
+    @DocumentId override val id: String = "",
+    override val title: String = "",
+    override val description: String? = null,
+    override val imageUrl: String = "",
+    override val availability: Map<String, Boolean> = emptyMap(),
+    @get:Exclude override val sizes: List<SizePrice> = emptyList(),
+): MenuItem

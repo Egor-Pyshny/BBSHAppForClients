@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">BBSH</string>
+    <string name="app_name_ru">ББШ</string>
+    <string name="new_tag">НОВИНКА</string>
+    <string name="top_tag">ТОП</string>
+    <string name="spicy_tag">ОСТРОЕ</string>
+    <string name="get_sms">Получить код через смс  </string>
+    <string name="continue_text">Продолжить </string>
+    <string name="continue_text_order">Далее </string>
+    <string name="finish_order">Завершить оформление </string>
+    <string name="total_price">Итого </string>
+    <string name="open_bucket">Перейти в корзину</string>
+    <string name="resend_sms">Выслать код повторно  </string>
+    <string name="change_phone">Изменить номер телефона  </string>
+    <string name="wrong_phone">Неверно указан номер телефона</string>
+    <string name="wrong_сode">Неверно указан код подтверждения</string>
+    <string name="confirm_offerta">Пожалуйста примите условия соглашения</string>
+    <string name="otp_error">Неверный код</string>
+    <string name="ok_text">Ок</string>
+    <string name="empty_bucket_title">Ваша корзина пуста</string>
+    <string name="empty_bucket_description">Загляните в меню и наполните ее прямо сейчас любимыми блюдами</string>
+    <string name="offerta">Принимаю оферту и условия сбора и обработки персональных данных</string>
+    <string name="where_pick">Откуда хотите забрать?</string>
+    <string name="menu">Меню</string>
+    <string name="bucket">Корзина</string>
+    <string name="snacks">Закуски</string>
+    <string name="profile">Профиль</string>
+    <string name="only_pick_up">Только самовывоз</string>
+    <string name="sauces">Соусы</string>
+    <string name="add_to_order">Дополни свой заказ</string>
+    <string name="save">Сохранить</string>
+    <string name="extras">Добавки</string>
+    <string name="enter_phone">Ваш номер телефона</string>
+    <string name="code_sended">Введите код, который был отправлен вам на номер</string>
+    <string name="auth_text">Введите ваш номер телефона, чтобы получить код для авторизации</string>
+    <string name="geolocation_error_text">Геолокация не работает или отлючена. Перейти в системные настройки, чтобы включить?</string>
+    <string name="pick_location">Пожалуйста, укажите пункт самовывоза</string>
+    <string name="fill_all">Пожалуйста, заполните все поля</string>
+    <string name="confirm_clearing_bucket">Вы действительно хотите очистить корзину?</string>
+
+    <string-array name="nav_buttons">
+        <item>Шаурма</item>
+        <item>Закуски</item>
+        <item>Соусы</item>
+        <item>Добавки</item>
+        <item>Напитки</item>
+    </string-array>
+    <string-array name="left_items">
+        <item>Профиль</item>
+        <item>Меню</item>
+        <item>Корзина</item>
+        <item>История заказов</item>
+        <item>Сообщения</item>
+    </string-array>
+    <string-array name="payment_methods">
+        <item>Картой при получении</item>
+        <item>Наличными</item>
+    </string-array>
+    <string-array name="time_options">
+        <item>5 минут</item>
+        <item>10 минут</item>
+        <item>15 минут</item>
+        <item>20 минут</item>
+    </string-array>
+</resources>

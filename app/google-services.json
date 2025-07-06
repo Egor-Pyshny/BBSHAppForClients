@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "499087305932",
+    "project_id": "bbsh-69266",
+    "storage_bucket": "bbsh-69266.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:499087305932:android:0f09b2a06bcea94fce6669",
+        "android_client_info": {
+          "package_name": "com.example.bbshapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2jTw3d2WDfqgmbnQd4QGhR1IsMxIDx1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,22 @@
+TextField(
+    value = uiState.surname ?: "",
+    onValueChange = { viewModel.setSurname(it) },
+    modifier = Modifier
+        .fillMaxWidth(),
+    colors = TextFieldDefaults.colors().copy(
+        cursorColor = Color(0xff1a73e9),
+        unfocusedIndicatorColor = Color.Transparent,
+        focusedIndicatorColor = Color.Transparent,
+    ),
+    textStyle = MaterialTheme.typography.bodyLarge.copy(
+        color = Color.White,
+    ),
+    label = {
+        Text(
+            text = "Фамилия",
+            color = Color(0xFF999999),
+            fontWeight = FontWeight.SemiBold,
+        )
+    },
+    singleLine = true,
+) 
