@@ -1,57 +1,24 @@
 package com.example.bbshapp.ui
 
 import android.app.Activity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navigation
 import coil3.ImageLoader
-import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
-import com.example.bbshapp.R
 import com.example.bbshapp.di.BroadcastEntryPoint
 import com.example.bbshapp.ui.authSheet.ui.AuthBottomSheet
 import com.example.bbshapp.ui.authSheet.viewmodel.AuthSheetViewModel
@@ -64,6 +31,8 @@ import com.example.bbshapp.ui.location_picker.ui.LocationPickerScreen
 import com.example.bbshapp.ui.main.ui.MainScreen
 import com.example.bbshapp.ui.main.ui.MenuScreen
 import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
+import com.example.bbshapp.ui.orders.ui.OrdersScreen
+import com.example.bbshapp.ui.orders.viewmodel.OrderViewModel
 import com.example.bbshapp.ui.profile.ui.ProfileEditScreen
 import com.example.bbshapp.ui.profile.ui.ProfileScreen
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
@@ -164,6 +133,9 @@ fun MainNavGraph(
     val menuModalSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
     )
+    val ordersModalSheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+    )
     val bottomSheetState by bottomSheetViewModel.uiState.collectAsState()
     val sheetState by sheetStateViewModel.uiState.collectAsState()
     val entryPoint = EntryPointAccessors.fromApplication(
@@ -172,6 +144,7 @@ fun MainNavGraph(
     )
     val windowSizeProvider = entryPoint.windowSizeProvider()
     val carouselViewModel: CarouselViewModel = hiltViewModel()
+    val ordersViewModel: OrderViewModel = hiltViewModel()
 
     NavHost(
         navController = navController,
@@ -204,20 +177,12 @@ fun MainNavGraph(
 
     when (sheetState.sheet) {
         SheetType.Auth -> {
-            ModalBottomSheet(
-                onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
-                sheetState = authSheetState,
-                sheetGesturesEnabled = false,
-                dragHandle = {},
-                containerColor = MaterialTheme.colorScheme.surface,
-                scrimColor = Color.Black.copy(alpha = 0.5f),
-            ) {
-                AuthBottomSheet(
-                    sheetStateViewModel = sheetStateViewModel,
-                    bottomSheetViewModel = bottomSheetViewModel,
-                    profileViewModel = profileViewModel,
-                )
-            }
+            AuthBottomSheet(
+                sheetStateViewModel = sheetStateViewModel,
+                bottomSheetViewModel = bottomSheetViewModel,
+                profileViewModel = profileViewModel,
+                authSheetState = authSheetState,
+            )
         }
         SheetType.Bucket -> {
             BucketScreen(
@@ -241,46 +206,20 @@ fun MainNavGraph(
             )
         }
         SheetType.UserEdit -> {
-            ModalBottomSheet(
-                shape = MaterialTheme.shapes.medium.copy(
-                    bottomEnd = CornerSize(0),
-                    bottomStart = CornerSize(0),
-                ),
-                onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
-                sheetState = bucketModalSheetState,
-                sheetGesturesEnabled = false,
-                dragHandle = {
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
-                                .padding(
-                                    end = windowSizeProvider.getEdgeSpacing(),
-                                    top = 8.dp,
-                                    bottom = 8.dp,
-                                ).background(Color.Black, RoundedCornerShape(100))
-                                .clickable {
-                                    sheetStateViewModel.setSheet(SheetType.None)
-                                },
-                        ) {
-                            Icon(
-                                modifier = Modifier.padding(4.dp),
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close",
-                                tint = Color.White
-                            )
-                        }
-                    }
-                },
-                containerColor = MaterialTheme.colorScheme.surface,
-                scrimColor = Color.Black.copy(alpha = 0.5f),
-            ) {
-                ProfileEditScreen(
-                    profileViewModel = profileViewModel,
-                    sheetStateViewModel = sheetStateViewModel,
-                )
-            }
+            ProfileEditScreen(
+                profileViewModel = profileViewModel,
+                sheetStateViewModel = sheetStateViewModel,
+                bucketModalSheetState = bucketModalSheetState,
+            )
+        }
+        SheetType.Orders -> {
+            OrdersScreen(
+                ordersViewModel = ordersViewModel,
+                sheetStateViewModel = sheetStateViewModel,
+                ordersModalSheetState = ordersModalSheetState,
+                authSheetViewModel = bottomSheetViewModel,
+                profileViewModel = profileViewModel,
+            )
         }
         SheetType.None -> Unit
     }

@@ -11,5 +11,6 @@ data class Sauce(
     override val description: String? = null,
     override val imageUrl: String = "",
     override val availability: Map<String, Boolean> = emptyMap(),
+//    override val dishType: DishType = DishType.SAUCE,
     @get:Exclude override val sizes: List<SizePrice> = emptyList(),
 ): MenuItem

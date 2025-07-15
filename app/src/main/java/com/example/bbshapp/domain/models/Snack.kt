@@ -11,6 +11,7 @@ data class Snack(
     override val description: String? = null,
     override val imageUrl: String = "",
     override val availability: Map<String, Boolean> = emptyMap(),
+//    override val dishType: DishType = DishType.SNACK,
     @get:Exclude override val sizes: List<SizePrice> = emptyList(),
     val measurementUnit: MeasurementUnit = MeasurementUnit.GRAM,
     val sauces: List<ExtrasWithQuantity> = emptyList(),

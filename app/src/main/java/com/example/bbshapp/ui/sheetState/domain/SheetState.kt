@@ -8,6 +8,7 @@ sealed class SheetType {
     object None : SheetType()
     object Auth : SheetType()
     object Bucket : SheetType()
+    object Orders : SheetType()
     object UserEdit : SheetType()
     object MenuCarousel : SheetType()
 }

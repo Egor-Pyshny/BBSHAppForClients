@@ -161,7 +161,7 @@ fun MainScreen(
                                                 sheetStateViewModel.setSheet(SheetType.Bucket)
                                             }
                                             3 -> {
-
+                                                sheetStateViewModel.setSheet(SheetType.Orders)
                                             }
                                             4 -> {
 

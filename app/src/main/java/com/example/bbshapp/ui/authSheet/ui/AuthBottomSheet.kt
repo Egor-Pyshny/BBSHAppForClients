@@ -20,9 +20,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,11 +75,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthBottomSheet(
     sheetStateViewModel: SheetStateViewModel,
     bottomSheetViewModel: AuthSheetViewModel,
     profileViewModel: ProfileViewModel,
+    authSheetState: SheetState,
     modifier: Modifier = Modifier,
 ) {
     val entryPoint = EntryPointAccessors.fromApplication(
@@ -105,107 +110,116 @@ fun AuthBottomSheet(
             bottomSheetViewModel.setIsActive(true)
         }
     }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = windowSizeProvider.getEdgeSpacing()),
-        horizontalAlignment = Alignment.CenterHorizontally
+    ModalBottomSheet(
+        onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
+        sheetState = authSheetState,
+        sheetGesturesEnabled = false,
+        dragHandle = {},
+        containerColor = MaterialTheme.colorScheme.surface,
+        scrimColor = Color.Black.copy(alpha = 0.5f),
     ) {
-        Spacer(
-            Modifier.padding(top = 24.dp)
-        )
-        Image(
-            painter = painterResource(R.drawable.auth),
-            contentDescription = null,
-            modifier = Modifier.size(72.dp),
-            contentScale = ContentScale.FillBounds
-        )
-        Text(
-            text = "Авторизация",
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.Bold
-            ),
-            modifier = Modifier.padding(bottom = 8.dp, top = 24.dp)
-        )
-        if (phoneStage) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = windowSizeProvider.getEdgeSpacing()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(
+                Modifier.padding(top = 24.dp)
+            )
+            Image(
+                painter = painterResource(R.drawable.auth),
+                contentDescription = null,
+                modifier = Modifier.size(72.dp),
+                contentScale = ContentScale.FillBounds
+            )
             Text(
-                text = stringResource(R.string.auth_text),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.W500
+                text = "Авторизация",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Bold
                 ),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(
-                    bottom = 24.dp,
-                    end = windowSizeProvider.getEdgeSpacing() * 2,
-                    start = windowSizeProvider.getEdgeSpacing() * 2,
+                modifier = Modifier.padding(bottom = 8.dp, top = 24.dp)
+            )
+            if (phoneStage) {
+                Text(
+                    text = stringResource(R.string.auth_text),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.W500
+                    ),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(
+                        bottom = 24.dp,
+                        end = windowSizeProvider.getEdgeSpacing() * 2,
+                        start = windowSizeProvider.getEdgeSpacing() * 2,
+                    )
                 )
-            )
-            PhoneNumberTextField(
-                value = uiState.phone,
-                onValueChange = {
+                PhoneNumberTextField(
+                    value = uiState.phone,
+                    onValueChange = {
 
-                    val filtered = it.filter {
-                        it.isDigit()
-                    }
+                        val filtered = it.filter {
+                            it.isDigit()
+                        }
 
-                    if (filtered.length <= 12) {
-                        bottomSheetViewModel.setPhone(filtered)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().background(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = MaterialTheme.shapes.medium
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                visualTransformation = PhoneVisualTransformation(
-                    mask = "+XXX (XX) XXX-XX-XX",
-                    maskNumber = 'X',
-                ),
-                label = R.string.enter_phone,
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.code_sended),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.W500
-                ),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(
-                    bottom = 24.dp,
-                    end = windowSizeProvider.getEdgeSpacing()*2,
-                    start = windowSizeProvider.getEdgeSpacing()*2,
+                        if (filtered.length <= 12) {
+                            bottomSheetViewModel.setPhone(filtered)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().background(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium
+                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    visualTransformation = PhoneVisualTransformation(
+                        mask = "+XXX (XX) XXX-XX-XX",
+                        maskNumber = 'X',
+                    ),
+                    label = R.string.enter_phone,
                 )
-            )
-            when(otpValidationResponse) {
-                is FirebaseResponse.Success -> {
+            } else {
+                Text(
+                    text = stringResource(R.string.code_sended),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.W500
+                    ),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(
+                        bottom = 24.dp,
+                        end = windowSizeProvider.getEdgeSpacing() * 2,
+                        start = windowSizeProvider.getEdgeSpacing() * 2,
+                    )
+                )
+                when (otpValidationResponse) {
+                    is FirebaseResponse.Success -> {
 
-                }
-                is FirebaseResponse.Loading -> {
-                    val rememberLoadingScalyController = rememberDotsLoadingController()
-                    rememberLoadingScalyController.updateSelectedDotsDuration(600)
-                    rememberLoadingScalyController.updateSelectedDotsColor(Color.White)
-                    rememberLoadingScalyController.updateSelectedDotsSize(15.dp)
-                    LoadingScaly(controller = rememberLoadingScalyController)
-                }
-                else -> {
-                    if (otpValidationResponse is FirebaseResponse.Failure) {
-                        error = true
-                        errorText = context.getString(R.string.otp_error)
                     }
-                    OtpInputField(
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                        otpText = code,
-                        shouldCursorBlink = false,
-                        onOtpModified = { value, otpFilled ->
-                            code = value
-                            isOtpFilled = otpFilled
-                            if (otpFilled) {
-                                bottomSheetViewModel.signIn(uiState.phone)
+
+                    is FirebaseResponse.Loading -> {
+                        val rememberLoadingScalyController = rememberDotsLoadingController()
+                        rememberLoadingScalyController.updateSelectedDotsDuration(600)
+                        rememberLoadingScalyController.updateSelectedDotsColor(Color.White)
+                        rememberLoadingScalyController.updateSelectedDotsSize(15.dp)
+                        LoadingScaly(controller = rememberLoadingScalyController)
+                    }
+
+                    else -> {
+                        if (otpValidationResponse is FirebaseResponse.Failure) {
+                            error = true
+                            errorText = context.getString(R.string.otp_error)
+                        }
+                        OtpInputField(
+                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                            otpText = code,
+                            shouldCursorBlink = false,
+                            onOtpModified = { value, otpFilled ->
+                                code = value
+                                isOtpFilled = otpFilled
+                                if (otpFilled) {
+                                    bottomSheetViewModel.signIn(uiState.phone)
 //                                val auth: FirebaseAuth = FirebaseAuth.getInstance();
-                                keyboardController?.hide()
+                                    keyboardController?.hide()
 //                                val options = PhoneAuthOptions.newBuilder(auth)
 //                                    .setPhoneNumber("+${uiState.phone}")
 //                                    .setTimeout(30L, TimeUnit.SECONDS)
@@ -229,217 +243,220 @@ fun AuthBottomSheet(
 //                                    })
 //                                    .build()
 //                                PhoneAuthProvider.verifyPhoneNumber(options)
+                                }
                             }
-                        }
-                    )
-                }
-            }
-        }
-        Column(
-            modifier = Modifier.height(96.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            if (error) {
-                Text(
-                    text = errorText!!,
-                    modifier = Modifier.padding(
-                        end = windowSizeProvider.getEdgeSpacing() * 2,
-                        start = windowSizeProvider.getEdgeSpacing() * 2,
-                    ).fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        color = Color(0xFFa54c57)
-                    ),
-                )
-            }
-
-        }
-
-        if (phoneStage) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(
-                    bottom = 20.dp,
-                ).fillMaxWidth()
-            ) {
-                Checkbox(
-                    checked = offerta,
-                    onCheckedChange = {
-                        offerta = it
-                    },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.primary
-                    ),
-                )
-                Text(
-                    text = stringResource(R.string.offerta),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.W500
-                    ),
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-
-            Button(
-                onClick = {
-                    if (uiState.phone.length != 12) {
-                        error = true
-                        errorText = context.getString(R.string.wrong_phone)
-                    } else if (!offerta) {
-                        error = true
-                        errorText = context.getString(R.string.confirm_offerta)
-                    } else if (!uiState.isActive) {
-                        error = true
-                        errorText = "Отправить код повторно можно будет через ${uiState.remainingTime}"
-                    } else {
-                        bottomSheetViewModel.setIsActive(false)
-                        bottomSheetViewModel.setRemainingTime(30)
-                        error = false
-                        errorText = null
-                        phoneStage = false
+                        )
                     }
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Black,
-                    contentColor = Color.White
-                ),
-                contentPadding = PaddingValues(
-                    top = ButtonDefaults.ContentPadding.calculateTopPadding() + 7.dp,
-                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 7.dp,
-                    start = windowSizeProvider.getEdgeSpacing(),
-                    end = windowSizeProvider.getEdgeSpacing(),
-                ),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 5.dp, bottom = 40.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.get_sms),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
-                        ),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
                 }
             }
-        } else {
-            Button(
-                onClick = {
-                    bottomSheetViewModel.setIsActive(false)
-                    bottomSheetViewModel.setRemainingTime(30)
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Black,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color(0xFF1b1b1b)
-                ),
-                enabled = uiState.isActive,
-                contentPadding = PaddingValues(
-                    top = ButtonDefaults.ContentPadding.calculateTopPadding() + 7.dp,
-                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 7.dp,
-                    start = windowSizeProvider.getEdgeSpacing(),
-                    end = windowSizeProvider.getEdgeSpacing(),
-                ),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 5.dp, bottom = 5.dp)
+            Column(
+                modifier = Modifier.height(96.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
+                if (error) {
+                    Text(
+                        text = errorText!!,
+                        modifier = Modifier.padding(
+                            end = windowSizeProvider.getEdgeSpacing() * 2,
+                            start = windowSizeProvider.getEdgeSpacing() * 2,
+                        ).fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = Color(0xFFa54c57)
+                        ),
+                    )
+                }
+
+            }
+
+            if (phoneStage) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(
+                        bottom = 20.dp,
+                    ).fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f, fill = false),
+                    Checkbox(
+                        checked = offerta,
+                        onCheckedChange = {
+                            offerta = it
+                        },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = MaterialTheme.colorScheme.primary
+                        ),
+                    )
+                    Text(
+                        text = stringResource(R.string.offerta),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.W500
+                        ),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (uiState.phone.length != 12) {
+                            error = true
+                            errorText = context.getString(R.string.wrong_phone)
+                        } else if (!offerta) {
+                            error = true
+                            errorText = context.getString(R.string.confirm_offerta)
+                        } else if (!uiState.isActive) {
+                            error = true
+                            errorText =
+                                "Отправить код повторно можно будет через ${uiState.remainingTime}"
+                        } else {
+                            bottomSheetViewModel.setIsActive(false)
+                            bottomSheetViewModel.setRemainingTime(30)
+                            error = false
+                            errorText = null
+                            phoneStage = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Black,
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(
+                        top = ButtonDefaults.ContentPadding.calculateTopPadding() + 7.dp,
+                        bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 7.dp,
+                        start = windowSizeProvider.getEdgeSpacing(),
+                        end = windowSizeProvider.getEdgeSpacing(),
+                    ),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 5.dp, bottom = 40.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = stringResource(R.string.resend_sms),
+                            text = stringResource(R.string.get_sms),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp
                             ),
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (!uiState.isActive) {
+                    }
+                }
+            } else {
+                Button(
+                    onClick = {
+                        bottomSheetViewModel.setIsActive(false)
+                        bottomSheetViewModel.setRemainingTime(30)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Black,
+                        contentColor = Color.White,
+                        disabledContainerColor = Color(0xFF1b1b1b)
+                    ),
+                    enabled = uiState.isActive,
+                    contentPadding = PaddingValues(
+                        top = ButtonDefaults.ContentPadding.calculateTopPadding() + 7.dp,
+                        bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 7.dp,
+                        start = windowSizeProvider.getEdgeSpacing(),
+                        end = windowSizeProvider.getEdgeSpacing(),
+                    ),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 5.dp, bottom = 5.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f, fill = false),
+                        ) {
                             Text(
-                                text = "Через ${uiState.remainingTime} секунд",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                text = stringResource(R.string.resend_sms),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    color = Color.White,
                                     fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 18.sp
                                 ),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            if (!uiState.isActive) {
+                                Text(
+                                    text = "Через ${uiState.remainingTime} секунд",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        fontWeight = FontWeight.ExtraBold,
+                                    ),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
                     }
                 }
-            }
-            Button(
-                onClick = {
-                    phoneStage = true
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                ),
-                contentPadding = PaddingValues(
-                    top = 5.dp,
-                    bottom = 5.dp,
-                    start = windowSizeProvider.getEdgeSpacing(),
-                    end = windowSizeProvider.getEdgeSpacing(),
-                ),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 5.dp, bottom = 40.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                Button(
+                    onClick = {
+                        phoneStage = true
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    contentPadding = PaddingValues(
+                        top = 5.dp,
+                        bottom = 5.dp,
+                        start = windowSizeProvider.getEdgeSpacing(),
+                        end = windowSizeProvider.getEdgeSpacing(),
+                    ),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 5.dp, bottom = 40.dp)
                 ) {
-                    Icon(
-                        painterResource(R.drawable.left_arrow),
-                        contentDescription = "Zoom In",
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.change_phone),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
-                        ),
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.left_arrow),
+                            contentDescription = "Zoom In",
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.change_phone),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 18.sp
+                            ),
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                 }
             }
         }
-    }
-    when (signInState) {
-        is FirebaseResponse.Failure -> TODO()
-        is FirebaseResponse.Success -> {
-            val user = (signInState as FirebaseResponse.Success<User>).data
-            runBlocking {
-                bottomSheetViewModel.saveUserPhone(uiState.phone)
+        when (signInState) {
+            is FirebaseResponse.Failure -> TODO()
+            is FirebaseResponse.Success -> {
+                val user = (signInState as FirebaseResponse.Success<User>).data
+                runBlocking {
+                    bottomSheetViewModel.saveUserPhone(uiState.phone)
+                }
+                profileViewModel.setUser(user)
+                sheetStateViewModel.setSheet(SheetType.None)
             }
-            profileViewModel.setUser(user)
-            sheetStateViewModel.setSheet(SheetType.None)
+            else -> {}
         }
-        else -> {}
     }
+
 }

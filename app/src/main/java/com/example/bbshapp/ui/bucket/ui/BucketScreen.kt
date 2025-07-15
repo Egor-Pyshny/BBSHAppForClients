@@ -259,6 +259,7 @@ fun BucketScreen(
                                                         Order(
                                                             userId = userState.user!!.id,
                                                             locationId = appState.getState().pickedLocation.id,
+                                                            locationName = appState.getState().pickedLocation.title,
                                                             phone = bucketState.phone,
                                                             name = bucketState.name,
                                                             time = bucketState.time,

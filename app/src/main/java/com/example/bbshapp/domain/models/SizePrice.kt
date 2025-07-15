@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SizePrice(
-    val weight: Int,
-    val price: Float,
+    val weight: Int = 0,
+    val price: Float = 0f,
 )
