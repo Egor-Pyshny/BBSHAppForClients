@@ -1,11 +1,16 @@
 package com.example.bbshapp.data.local
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.bbshapp.dataStore
+import com.example.bbshapp.domain.models.Extras
 import com.example.bbshapp.domain.models.MenuItem
+import com.example.bbshapp.domain.models.Sauce
+import com.example.bbshapp.domain.models.Shawarma
+import com.example.bbshapp.domain.models.Snack
 import com.example.bbshapp.ui.bucket.domain.BucketUiState
 import com.example.bbshapp.ui.bucket.domain.DishWithQuantity
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +19,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
 
 
 class UserPreferences(
@@ -55,11 +62,24 @@ class UserPreferences(
     }
 
     fun userBucket(): Flow<List<DishWithQuantity>> {
+        val menuItemModule = SerializersModule {
+            polymorphic(MenuItem::class) {
+                subclass(Shawarma::class, Shawarma.serializer())
+                subclass(Snack::class, Snack.serializer())
+                subclass(Sauce::class, Sauce.serializer())
+                subclass(Extras::class, Extras.serializer())
+                // Add all MenuItem subclasses
+            }
+        }
+        val customJson = Json {
+            serializersModule = menuItemModule
+        }
         return context.dataStore.data.map { preferences ->
             preferences[USER_BUCKET]?.let { json ->
                 try {
-                    Json.decodeFromString<List<DishWithQuantity>>(json)
+                    customJson.decodeFromString<List<DishWithQuantity>>(json)
                 } catch (e: Exception) {
+                    Log.d("E", e.toString())
                     emptyList()
                 }
             } ?: emptyList()
@@ -67,10 +87,23 @@ class UserPreferences(
     }
 
     suspend fun setUserBucket(bucket: List<DishWithQuantity>) {
-        val json = Json.encodeToString(bucket)
+        val module = SerializersModule {
+            polymorphic(MenuItem::class) {
+                subclass(Shawarma::class, Shawarma.serializer())
+                subclass(Snack::class, Snack.serializer())
+                subclass(Sauce::class, Sauce.serializer())
+                subclass(Extras::class, Extras.serializer())
+            }
+        }
+
+        val json = Json {
+            serializersModule = module
+        }
+
+        val jsonRes = json.encodeToString(bucket)
         withContext(Dispatchers.IO) {
             context.dataStore.edit {preferences ->
-                preferences[USER_BUCKET] = json
+                preferences[USER_BUCKET] = jsonRes
             }
         }
     }

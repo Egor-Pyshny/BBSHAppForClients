@@ -138,8 +138,8 @@ fun AnimatedDrawerItem(
     val slideOffset by animateDpAsState(
         targetValue = if (shouldAnimate) 0.dp else initialOffset,
         animationSpec = tween(
-            durationMillis = 400,
-            delayMillis = index*200,
+            durationMillis = 300,
+            delayMillis = index*120,
             easing = FastOutSlowInEasing
         ),
         label = "slideAnimation"

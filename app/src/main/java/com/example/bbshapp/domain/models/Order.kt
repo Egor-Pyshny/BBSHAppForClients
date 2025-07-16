@@ -22,6 +22,6 @@ data class Order(
 enum class OrderStatus {
     PENDING,
     ACCEPTED,
-    DECLIED,
+    DECLINED,
 }
 

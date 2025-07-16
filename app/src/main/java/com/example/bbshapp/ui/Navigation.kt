@@ -219,6 +219,7 @@ fun MainNavGraph(
                 ordersModalSheetState = ordersModalSheetState,
                 authSheetViewModel = bottomSheetViewModel,
                 profileViewModel = profileViewModel,
+                bucketViewModel = bucketViewModel,
             )
         }
         SheetType.None -> Unit

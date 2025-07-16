@@ -17,6 +17,7 @@ import com.example.bbshapp.domain.repository.IOrdersRepository
 import com.example.bbshapp.ui.bucket.domain.DishWithQuantity
 import com.example.bbshapp.utils.FirebaseResponse
 import com.example.bbshapp.utils.firebaseExceptionHandler
+import com.example.bbshapp.utils.toKotlinxJsonElement
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
@@ -114,32 +115,6 @@ class FirebaseOrdersRepository @Inject constructor(): IOrdersRepository {
 
     override fun stopObservingOrders() {
         listenerRegistration?.remove()
-    }
-}
-
-fun Map<String, Any?>.toKotlinxJsonElement(): JsonElement {
-    return buildJsonObject {
-        this@toKotlinxJsonElement.forEach { (key, value) ->
-            when (value) {
-                null -> put(key, null)
-                is String -> put(key, value)
-                is Boolean -> put(key, value)
-                is Number -> put(key, value)
-                is Map<*, *> -> put(key, (value as Map<String, Any?>).toKotlinxJsonElement())
-                is List<*> -> put(key, buildJsonArray {
-                    value.forEach { item ->
-                        when (item) {
-                            is Map<*, *> -> add((item as Map<String, Any?>).toKotlinxJsonElement())
-                            is String -> add(JsonPrimitive(item))
-                            is Boolean -> add(JsonPrimitive(item))
-                            is Number -> add(JsonPrimitive(item))
-                            else -> throw IllegalArgumentException("Unsupported list item type: ${item?.javaClass?.name}")
-                        }
-                    }
-                })
-                else -> throw IllegalArgumentException("Unsupported type: ${value.javaClass.name}")
-            }
-        }
     }
 }
 

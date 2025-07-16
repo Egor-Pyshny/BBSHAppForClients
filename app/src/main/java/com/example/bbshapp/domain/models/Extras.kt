@@ -14,6 +14,5 @@ data class Extras(
     override val imageUrl: String = "",
     override val availability: Map<String, Boolean> = emptyMap(),
 //    override val dishType: DishType = DishType.EXTRAS,
-    val type: DishType = DishType.EXTRAS,
-    @get:Exclude override val sizes: List<SizePrice> = emptyList(),
+    override var sizes: List<SizePrice> = emptyList(),
 ): MenuItem

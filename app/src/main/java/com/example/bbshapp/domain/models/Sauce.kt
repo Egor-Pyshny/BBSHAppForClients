@@ -2,9 +2,11 @@ package com.example.bbshapp.domain.models
 
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.Exclude
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+@SerialName("SAUCE")
 data class Sauce(
     @DocumentId override val id: String = "",
     override val title: String = "",
@@ -12,5 +14,5 @@ data class Sauce(
     override val imageUrl: String = "",
     override val availability: Map<String, Boolean> = emptyMap(),
 //    override val dishType: DishType = DishType.SAUCE,
-    @get:Exclude override val sizes: List<SizePrice> = emptyList(),
+    override var sizes: List<SizePrice> = emptyList(),
 ): MenuItem

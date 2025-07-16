@@ -6,8 +6,8 @@ import com.google.firebase.firestore.PropertyName
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-@Serializable
 @SerialName("SHAWARMA")
+@Serializable
 data class Shawarma(
     @DocumentId override val id: String = "",
     override val title: String = "",
@@ -15,7 +15,7 @@ data class Shawarma(
     override val imageUrl: String = "",
 //    override val dishType: DishType = DishType.SHAWARMA,
     override val availability: Map<String, Boolean> = emptyMap(),
-    @get:Exclude override val sizes: List<SizePrice> = emptyList(),
+    override var sizes: List<SizePrice> = emptyList(),
     val tags: Tags = Tags(),
     val extras: List<ExtrasWithQuantity> = emptyList(),
 ): MenuItem

@@ -140,6 +140,14 @@ class BucketViewModel@Inject constructor(
         }
     }
 
+    fun setDishes(value: List<DishWithQuantity>) {
+        _uiState.update { currentState ->
+            currentState.copy(
+                dishes = value
+            )
+        }
+    }
+
     fun setPhone(value: String) {
         _uiState.update { currentState ->
             currentState.copy(
