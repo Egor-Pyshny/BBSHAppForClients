@@ -13,7 +13,7 @@ data class Shawarma(
     override val title: String = "",
     override val description: String = "",
     override val imageUrl: String = "",
-//    override val dishType: DishType = DishType.SHAWARMA,
+    override val dishType: DishType = DishType.SHAWARMA,
     override val availability: Map<String, Boolean> = emptyMap(),
     override var sizes: List<SizePrice> = emptyList(),
     val tags: Tags = Tags(),

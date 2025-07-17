@@ -84,7 +84,7 @@ fun OrdersScreen(
     LaunchedEffect(Unit) {
 //        if (!isLoggedIn && userState.user != null) {
             ordersViewModel.getOrders(
-                userId = "hLelJwxryyMEO8tlCeL1",//userState.user!!.id,
+                userId = "userState.user!!.id",//userState.user!!.id,
                 locationId = appState.getState().pickedLocation.id
             )
 //        }

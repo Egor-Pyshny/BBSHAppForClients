@@ -12,5 +12,5 @@ sealed interface MenuItem {
     val description: String?
     var sizes: List<SizePrice>
     val availability: Map<String, Boolean>
-//    val dishType: DishType
+    val dishType: DishType
 }

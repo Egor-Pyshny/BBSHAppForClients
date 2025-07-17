@@ -136,18 +136,60 @@ fun deserializeOrderFromFirestore(documentSnapshot: DocumentSnapshot): Order? {
         serializersModule = appSerializersModule
         ignoreUnknownKeys = true
         prettyPrint = true
-        classDiscriminator = "dishType"
+        classDiscriminator = "type"
     }
 
     val dataMap = documentSnapshot.data ?: return null
     val jsonElement = dataMap.toKotlinxJsonElement()
+    val patchedDishes = (jsonElement.jsonObject["dishes"] as JsonArray).map {
+        if (it is JsonObject) {
+            val dish = it["dish"]
+            if (dish is JsonObject && dish["type"] == null && dish["dishType"] != null) {
+                val extras = dish["extras"]
+                val sauces = dish["sauces"]
 
+                var updatedDish = JsonObject(dish + ("type" to dish["dishType"]!!))
+
+                if (extras != null) {
+                    val updatedExtras = (extras as JsonArray).map {
+                        val item = (it as JsonObject)["item"] as JsonObject
+                        val patchedItem = JsonObject(
+                            item + ("type" to item["dishType"]!!)
+                        )
+                        JsonObject(
+                            it + ("item" to patchedItem)
+                        )
+                    }
+                    updatedDish = JsonObject(updatedDish + ("extras" to JsonArray(updatedExtras)))
+                }
+                if (sauces != null) {
+                    val updatedSauces = (sauces as JsonArray).map {
+                        val item = (it as JsonObject)["item"] as JsonObject
+                        val patchedItem = JsonObject(
+                            item + ("type" to item["dishType"]!!)
+                        )
+                        JsonObject(
+                            it + ("type" to patchedItem)
+                        )
+                    }
+                    updatedDish = JsonObject(updatedDish + ("sauces" to JsonArray(updatedSauces)))
+                }
+                JsonObject(it + ("dish" to updatedDish))
+            } else {
+                it
+            }
+        } else {
+            it
+        }
+    }
+    val patchedJson = JsonObject(
+        (jsonElement as JsonObject) + ("dishes" to JsonArray(patchedDishes))
+    )
     val order = jsonConfigured.decodeFromJsonElement(
         Order.serializer(),
-        jsonElement
+        patchedJson
     )
-    val jsonDishes = jsonElement.jsonObject["dishes"] as JsonArray
-    val dishes = jsonDishes.map {
+    val dishes = patchedDishes.map {
         jsonConfigured.decodeFromJsonElement(
             DishWithQuantity.serializer(),
             it

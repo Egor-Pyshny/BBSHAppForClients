@@ -13,6 +13,6 @@ data class Extras(
     override val description: String? = null,
     override val imageUrl: String = "",
     override val availability: Map<String, Boolean> = emptyMap(),
-//    override val dishType: DishType = DishType.EXTRAS,
+    override val dishType: DishType = DishType.EXTRAS,
     override var sizes: List<SizePrice> = emptyList(),
 ): MenuItem
