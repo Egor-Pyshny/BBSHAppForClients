@@ -34,6 +34,7 @@
     <string name="code_sended">Введите код, который был отправлен вам на номер</string>
     <string name="auth_text">Введите ваш номер телефона, чтобы получить код для авторизации</string>
     <string name="geolocation_error_text">Геолокация не работает или отлючена. Перейти в системные настройки, чтобы включить?</string>
+    <string name="ban_error_text">Ваш аккаунт был заблокирован</string>
     <string name="pick_location">Пожалуйста, укажите пункт самовывоза</string>
     <string name="fill_all">Пожалуйста, заполните все поля</string>
     <string name="confirm_clearing_bucket">Вы действительно хотите очистить корзину?</string>

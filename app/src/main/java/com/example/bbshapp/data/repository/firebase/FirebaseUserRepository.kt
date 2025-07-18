@@ -45,7 +45,7 @@ class FirebaseUserRepository@Inject constructor(): IUserRepository {
                     .document(id)
                 val newUser = User(
                     phone = phone,
-                    name = "Ваше имя"
+                    name = "Имя"
                 )
                 newUserRef.set(newUser).await()
                 newUser

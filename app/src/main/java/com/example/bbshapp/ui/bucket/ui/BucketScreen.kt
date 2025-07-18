@@ -1,5 +1,8 @@
 package com.example.bbshapp.ui.bucket.ui
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -146,6 +149,7 @@ fun BucketScreen(
     var secondStep by remember { mutableStateOf(false) }
     var showCleanBucketDialog by remember { mutableStateOf(false) }
     var showFillAllDialog by remember { mutableStateOf(false) }
+    var showBanDialog by remember { mutableStateOf(false) }
     val bucketModalSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
     )
@@ -255,33 +259,23 @@ fun BucketScreen(
                                                 if (!isLoggedIn || userState.user == null) {
                                                     sheetStateViewModel.setSheet(SheetType.Auth)
                                                 } else {
-                                                    val dishesWithCorrectPrice = bucketState.dishes.map{
-                                                        var extrasPrice = 0.0
-                                                        if (it.dish is Shawarma) {
-                                                            extrasPrice = it.dish.extras.sumOf {
-                                                                it.price.price.toDouble()
-                                                            }
-                                                        }
-                                                        if (it.dish is Snack) {
-                                                            extrasPrice = it.dish.sauces.sumOf {
-                                                                it.price.price.toDouble()
-                                                            }
-                                                        }
-
-                                                    }
-                                                    bucketViewModel.makeOrder(
-                                                        Order(
-                                                            userId = userState.user!!.id,
-                                                            locationId = appState.getState().pickedLocation.id,
-                                                            locationName = appState.getState().pickedLocation.title,
-                                                            phone = bucketState.phone,
-                                                            name = bucketState.name,
-                                                            time = bucketState.time,
-                                                            payment = bucketState.payment,
-                                                            comment = bucketState.comment,
-                                                            dishes = bucketState.dishes
+                                                    if (userState.user!!.banned) {
+                                                        showBanDialog = true
+                                                    } else {
+                                                        bucketViewModel.makeOrder(
+                                                            Order(
+                                                                userId = userState.user!!.id,
+                                                                locationId = appState.getState().pickedLocation.id,
+                                                                locationName = appState.getState().pickedLocation.title,
+                                                                phone = bucketState.phone,
+                                                                name = bucketState.name,
+                                                                time = bucketState.time,
+                                                                payment = bucketState.payment,
+                                                                comment = bucketState.comment,
+                                                                dishes = bucketState.dishes
+                                                            )
                                                         )
-                                                    )
+                                                    }
                                                 }
                                             } else {
                                                 showFillAllDialog = true
@@ -1012,6 +1006,34 @@ fun BucketScreen(
                     },
                 ) {
                     Text(text = stringResource(R.string.ok_text))
+                }
+            },
+            dismissButton = {}
+        )
+    }
+    if (showBanDialog) {
+        AlertDialog(
+            onDismissRequest = { showBanDialog = false },
+            title = {
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.app_name_ru),
+                    textAlign = TextAlign.Center,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.ban_error_text),
+                    textAlign = TextAlign.Center,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showBanDialog = false
+                    }
+                ) {
+                    Text("Ок")
                 }
             },
             dismissButton = {}
