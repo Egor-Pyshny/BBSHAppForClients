@@ -34,10 +34,10 @@ class AuthSheetViewModel@Inject constructor(
     )
     val signInUser: StateFlow<FirebaseResponse<User>> = _signInUser
 
-    fun signIn(phone: String) = baseRequest(
+    fun signIn(phone: String, id: String) = baseRequest(
         _signInUser
     ) {
-        userRepository.signIn(phone)
+        userRepository.signIn(phone, id)
     }
 
     private val _getUser = MutableStateFlow<FirebaseResponse<User?>>(

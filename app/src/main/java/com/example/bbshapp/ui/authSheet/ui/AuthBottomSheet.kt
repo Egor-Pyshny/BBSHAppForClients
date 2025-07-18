@@ -1,7 +1,6 @@
 package com.example.bbshapp.ui.authSheet.ui
 
-import android.annotation.SuppressLint
-import androidx.activity.ComponentActivity
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,19 +17,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import com.example.bbshapp.R
 import com.example.bbshapp.di.BroadcastEntryPoint
 import com.example.bbshapp.domain.models.User
-import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.authSheet.viewmodel.AuthSheetViewModel
 import com.example.bbshapp.ui.components.OtpInputField
 import com.example.bbshapp.ui.components.PhoneNumberTextField
@@ -62,18 +56,15 @@ import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
 import com.example.bbshapp.ui.utils.PhoneVisualTransformation
 import com.example.bbshapp.utils.FirebaseResponse
-import com.google.firebase.FirebaseException
+import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.PhoneAuthCredential
-import com.google.firebase.auth.PhoneAuthOptions
-import com.google.firebase.auth.PhoneAuthProvider
-import com.google.firebase.auth.PhoneAuthProvider.ForceResendingToken
+import com.google.firebase.firestore.firestore
+import com.google.firebase.messaging.FirebaseMessaging
 import com.razzaghi.compose_loading_dots.LoadingScaly
 import com.razzaghi.compose_loading_dots.core.rememberDotsLoadingController
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -217,32 +208,16 @@ fun AuthBottomSheet(
                                 code = value
                                 isOtpFilled = otpFilled
                                 if (otpFilled) {
-                                    bottomSheetViewModel.signIn(uiState.phone)
-//                                val auth: FirebaseAuth = FirebaseAuth.getInstance();
                                     keyboardController?.hide()
-//                                val options = PhoneAuthOptions.newBuilder(auth)
-//                                    .setPhoneNumber("+${uiState.phone}")
-//                                    .setTimeout(30L, TimeUnit.SECONDS)
-//                                    .setActivity(uiState.activity!!)
-//                                    .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-//                                        override fun onVerificationCompleted(p0: PhoneAuthCredential) {
-//                                            bottomSheetViewModel.setShowBottomSheet(false)
-//                                        }
-//
-//                                        override fun onVerificationFailed(p0: FirebaseException) {
-//                                            otpValidationResponse = FirebaseResponse.Failure(
-//                                                errorMessage = "",
-//                                                code = 400,
-//                                            )
-//                                        }
-//
-//                                        override fun onCodeSent(verificationId: String, p1: ForceResendingToken) {
-//                                            otpValidationResponse = FirebaseResponse.Loading
-//                                            super.onCodeSent(verificationId, p1)
-//                                        }
-//                                    })
-//                                    .build()
-//                                PhoneAuthProvider.verifyPhoneNumber(options)
+                                    FirebaseAuth.getInstance().signInAnonymously()
+                                        .addOnSuccessListener { result ->
+                                            val uid = result.user?.uid ?: return@addOnSuccessListener
+                                            bottomSheetViewModel.signIn(uiState.phone, uid)
+                                            Log.d("Auth", "Logged in as $uid")
+                                        }
+                                        .addOnFailureListener {
+                                            Log.e("Auth", "Login failed", it)
+                                        }
                                 }
                             }
                         )
@@ -449,6 +424,10 @@ fun AuthBottomSheet(
             is FirebaseResponse.Failure -> TODO()
             is FirebaseResponse.Success -> {
                 val user = (signInState as FirebaseResponse.Success<User>).data
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                    Firebase.firestore.collection("users").document(user.id)
+                        .update("fcmToken", token)
+                }
                 runBlocking {
                     bottomSheetViewModel.saveUserPhone(uiState.phone)
                 }

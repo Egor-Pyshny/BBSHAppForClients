@@ -33,10 +33,10 @@ class ProfileViewModel@Inject constructor(
     )
     val updateUser: StateFlow<FirebaseResponse<Unit>> = _updateUser
 
-    fun getUser(phone: String) = baseRequest(
+    fun getUser(id: String) = baseRequest(
         _getUser
     ) {
-        userRepository.getUser(phone)
+        userRepository.getUser(id)
     }
 
     fun isSignedIn(): Flow<Boolean> {

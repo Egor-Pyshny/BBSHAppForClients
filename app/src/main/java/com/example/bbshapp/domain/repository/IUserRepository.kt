@@ -7,7 +7,7 @@ import com.example.bbshapp.utils.FirebaseResponse
 import kotlinx.coroutines.flow.Flow
 
 interface IUserRepository {
-    fun signIn(phone: String): Flow<FirebaseResponse<User>>
+    fun signIn(phone: String, id: String): Flow<FirebaseResponse<User>>
     fun getUser(phone: String): Flow<FirebaseResponse<User?>>
     fun updateUserInfo(id: String, name: String, surname: String): Flow<FirebaseResponse<Unit>>
 }

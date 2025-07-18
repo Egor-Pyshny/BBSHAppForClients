@@ -5,18 +5,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bbshapp.di.BroadcastEntryPoint
-import com.example.bbshapp.ui.bucket.viewmodel.BucketViewModel
-import com.example.bbshapp.ui.utils.WindowSizeProvider
-import com.yandex.mapkit.MapKitFactory
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -27,7 +26,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Scaffold {
+            Scaffold { p ->
+                val activity = this
                 val context = LocalContext.current
                 val entryPoint = EntryPointAccessors.fromApplication(
                     context.applicationContext,
@@ -36,7 +36,8 @@ class MainActivity : ComponentActivity() {
                 val windowSizeProvider = entryPoint.windowSizeProvider()
                 val windowSizeClass = calculateWindowSizeClass(this)
                 windowSizeProvider.setScreenSizeClass(windowSizeClass)
-                RootNavGraph(this)
+                windowSizeProvider.setPaddings(p)
+                RootNavGraph(activity)
             }
         }
     }

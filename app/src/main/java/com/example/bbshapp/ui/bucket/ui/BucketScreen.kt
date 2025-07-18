@@ -255,6 +255,20 @@ fun BucketScreen(
                                                 if (!isLoggedIn || userState.user == null) {
                                                     sheetStateViewModel.setSheet(SheetType.Auth)
                                                 } else {
+                                                    val dishesWithCorrectPrice = bucketState.dishes.map{
+                                                        var extrasPrice = 0.0
+                                                        if (it.dish is Shawarma) {
+                                                            extrasPrice = it.dish.extras.sumOf {
+                                                                it.price.price.toDouble()
+                                                            }
+                                                        }
+                                                        if (it.dish is Snack) {
+                                                            extrasPrice = it.dish.sauces.sumOf {
+                                                                it.price.price.toDouble()
+                                                            }
+                                                        }
+
+                                                    }
                                                     bucketViewModel.makeOrder(
                                                         Order(
                                                             userId = userState.user!!.id,

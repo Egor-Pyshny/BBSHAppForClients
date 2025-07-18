@@ -92,7 +92,7 @@ class FirebaseOrdersRepository @Inject constructor(): IOrdersRepository {
             .document(locationId)
             .collection("orders")
             .whereEqualTo("userId", userId)
-//            .orderBy("updatedTime", Query.Direction.DESCENDING)
+            .orderBy("updatedTime", Query.Direction.DESCENDING)
             .limit(30)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {

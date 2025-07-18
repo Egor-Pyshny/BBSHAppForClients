@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 data class User(
     @DocumentId val id: String = "",
     val phone: String = "",
+    val fcmToken: String = "",
     val name: String? = null,
     val surname: String? = null,
     val banned: Boolean = false,

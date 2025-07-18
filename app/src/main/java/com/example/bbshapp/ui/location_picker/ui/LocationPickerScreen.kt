@@ -2,6 +2,7 @@ package com.example.bbshapp.ui.location_picker.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.PointF
@@ -70,6 +71,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
@@ -131,6 +133,17 @@ fun LocationPickerScreen(
     val locations by viewModel.locations.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = {}
+    )
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
         onResult = { permissions ->
@@ -522,7 +535,7 @@ fun LocationPickerScreen(
                                 shape = MaterialTheme.shapes.medium,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 5.dp, bottom = 40.dp)
+                                    .padding(top = 5.dp, bottom = 20.dp + windowSizeProvider.getPaddings().calculateBottomPadding())
                             ) {
                                 if (uiState.pendingLocation) {
                                     LoadingScaly(controller = rememberLoadingScalyController)

@@ -1,5 +1,6 @@
 package com.example.bbshapp.ui.loading_screen.ui
 
+import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import coil3.ImageLoader
 import coil3.request.CachePolicy
@@ -29,6 +31,10 @@ import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.utils.FirebaseResponse
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.firestore
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.runBlocking
 
 @Composable
@@ -43,15 +49,18 @@ fun LoadingScreen(
     var isLoading by remember { mutableStateOf(true) }
     var imagesLoaded by remember { mutableStateOf(false) }
     var loadImages by remember { mutableStateOf(false) }
+    var id by remember { mutableStateOf<String?>(null) }
     val menuRequest by viewModel.menu.collectAsState()
     val isLoggedIn by profileViewModel.isSignedIn().collectAsState(initial = null)
-    val phone by profileViewModel.getUserPhone().collectAsState(initial = null)
     val userState by profileViewModel.getUser.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.getMenu()
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            id = FirebaseAuth.getInstance().uid ?: "undefined"
+        }
     }
-    LaunchedEffect(key1 = loadImages, key2 = isLoggedIn, key3 = phone) {
+    LaunchedEffect(key1 = loadImages, key2 = isLoggedIn, key3 = id) {
         if (loadImages && !imagesLoaded) {
             imagesLoaded = true
             val menu = (menuRequest as FirebaseResponse.Success<Menu>).data
@@ -88,16 +97,16 @@ fun LoadingScreen(
                 imageLoader.enqueue(request)
             }
         }
-        if (isLoggedIn != null && phone != null) {
+        if (isLoggedIn != null && id != null) {
             if (isLoggedIn!!) {
-                if (phone == "undefined") {
+                if (id == "undefined") {
                     runBlocking {
                         profileViewModel.setIsLoggedIn(false)
                     }
                     profileViewModel.setIsSignedIn(false)
                     isLoading = false
                 } else {
-                    profileViewModel.getUser(phone!!)
+                    profileViewModel.getUser(id!!)
                 }
             } else {
                 profileViewModel.setIsSignedIn(false)
@@ -109,7 +118,7 @@ fun LoadingScreen(
         loadImages = true
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(Color.Black),
         contentAlignment = Alignment.Center
@@ -143,6 +152,10 @@ fun LoadingScreen(
                 }
                 profileViewModel.setIsSignedIn(false)
             } else {
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                    Firebase.firestore.collection("users").document(user.id)
+                        .update("fcmToken", token)
+                }
                 profileViewModel.setIsSignedIn(true)
                 profileViewModel.setUser(user)
             }

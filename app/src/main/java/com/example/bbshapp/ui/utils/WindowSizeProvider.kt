@@ -1,5 +1,6 @@
 package com.example.bbshapp.ui.utils
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -15,6 +16,7 @@ import javax.inject.Singleton
 class WindowSizeProvider @Inject constructor() {
     private var size: WindowSizeClass? = null
     private var edgesMargin: Dp = 24.dp
+    private lateinit var paddings: PaddingValues;
 
     @Composable
     fun getScreenDimensions(): ScreenDimensions {
@@ -30,6 +32,10 @@ class WindowSizeProvider @Inject constructor() {
         return ScreenDimensions(screenHeight, screenWidth, screenHeightPx, screenWidthPx)
     }
 
+    fun setPaddings(p: PaddingValues) {
+        this.paddings = p
+    }
+
     fun setScreenSizeClass(size: WindowSizeClass?) {
         this.size = size
         this.edgesMargin = if (size?.widthSizeClass == WindowWidthSizeClass.Compact){
@@ -41,6 +47,10 @@ class WindowSizeProvider @Inject constructor() {
 
     fun getEdgeSpacing(): Dp {
         return this.edgesMargin
+    }
+
+    fun getPaddings(): PaddingValues {
+        return this.paddings
     }
 
     val isCompactHeight: Boolean get() = size?.heightSizeClass == WindowHeightSizeClass.Compact

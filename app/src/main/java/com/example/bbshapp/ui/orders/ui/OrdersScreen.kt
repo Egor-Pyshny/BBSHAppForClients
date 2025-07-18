@@ -82,12 +82,12 @@ fun OrdersScreen(
     val orders by ordersViewModel.ordersStatus.collectAsState()
 
     LaunchedEffect(Unit) {
-//        if (!isLoggedIn && userState.user != null) {
+        if (!isLoggedIn && userState.user != null) {
             ordersViewModel.getOrders(
-                userId = "userState.user!!.id",//userState.user!!.id,
+                userId = userState.user!!.id,
                 locationId = appState.getState().pickedLocation.id
             )
-//        }
+        }
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -145,7 +145,7 @@ fun OrdersScreen(
             is FirebaseResponse.Success -> {
                 val data = (orders as FirebaseResponse.Success<List<Order>>).data
                 Scaffold(
-                    modifier = modifier.fillMaxHeight(.92f),
+                    modifier = modifier.fillMaxHeight(.9f),
                 ) { p ->
                     Box(modifier = modifier.fillMaxSize()) {
                         if (data.isNotEmpty()) {
@@ -195,7 +195,7 @@ fun OrdersScreen(
                     }
                 }
             }
-            else -> {
+            is FirebaseResponse.Loading -> {
                 Column(
                     modifier = modifier.fillMaxHeight(.92f),
                 ) {
@@ -206,6 +206,20 @@ fun OrdersScreen(
                     ) {
                         CircularProgressIndicator()
                     }
+                }
+            }
+            null -> {
+                Column(
+                    modifier = Modifier.padding(
+                        start = windowSizeProvider.getEdgeSpacing(),
+                        end = windowSizeProvider.getEdgeSpacing(),
+                    ).fillMaxSize(.92f),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "Нет заказов"
+                    )
                 }
             }
         }
@@ -280,7 +294,7 @@ fun OrderCard(
             order.dishes.forEachIndexed { index, dish ->
                 val name = dish.dish.title
                 val weight = dish.price.weight
-                val price = dish.price.price
+                val price = dish.dish.sizes[0].price
                 val quantity = dish.quantity
                 Row {
                     Text(
@@ -354,19 +368,7 @@ fun OrderCard(
             )
             Spacer(Modifier.height(2.dp))
 
-            var total = order.dishes.sumOf { it.price.price.toDouble() }
-            order.dishes.map { dish ->
-                if (dish.dish is Shawarma) {
-                    dish.dish.extras.map {
-                        total += it.price.price
-                    }
-                }
-                if (dish.dish is Snack) {
-                    dish.dish.sauces.map {
-                        total += it.price.price
-                    }
-                }
-            }
+            val total = order.dishes.sumOf { it.price.price.toDouble() }
 
             Text(
                 text = "Форма оплаты: ${order.payment}",

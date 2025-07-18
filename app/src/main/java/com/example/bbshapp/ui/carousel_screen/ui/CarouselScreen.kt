@@ -1,17 +1,20 @@
 package com.example.bbshapp.ui.carousel_screen.ui
 
-import android.util.Log
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +53,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -63,24 +65,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
+import androidx.core.app.NotificationCompat
 import coil3.ImageLoader
 import coil3.compose.SubcomposeAsyncImage
 import com.example.bbshapp.R
 import com.example.bbshapp.di.BroadcastEntryPoint
-import com.example.bbshapp.domain.models.Extras
 import com.example.bbshapp.domain.models.ExtrasWithQuantity
 import com.example.bbshapp.domain.models.MeasurementUnit
 import com.example.bbshapp.domain.models.Menu
 import com.example.bbshapp.domain.models.MenuItem
-import com.example.bbshapp.domain.models.Sauce
 import com.example.bbshapp.domain.models.Shawarma
 import com.example.bbshapp.domain.models.SizePrice
 import com.example.bbshapp.domain.models.Snack
-import com.example.bbshapp.ui.GraphRoutes
+import com.example.bbshapp.ui.MainActivity
 import com.example.bbshapp.ui.bucket.viewmodel.BucketViewModel
 import com.example.bbshapp.ui.carousel_screen.viewmodel.CarouselViewModel
 import com.example.bbshapp.ui.components.AnimatedHeartButton
@@ -94,10 +93,9 @@ import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
 import com.example.bbshapp.ui.utils.Interval
 import com.example.bbshapp.utils.FirebaseResponse
-import dagger.Lazy
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlin.math.abs
+import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalCoroutinesApi::class)
 @Composable
@@ -219,10 +217,10 @@ fun CarouselScreen(
                                         onQuantityChange = {
                                             carouselViewModel.setQuantity(item.id, it)
                                         },
-                                        boxSize = 50.dp,
-                                        iconSize = 28.dp,
+                                        boxSize = 46.dp,
+                                        iconSize = 24.dp,
                                         fontSize = 24.sp,
-                                        textWidth = 50.dp,
+                                        textWidth = 40.dp,
                                     )
                                     Button(
                                         onClick = {
@@ -335,20 +333,16 @@ fun CarouselScreen(
                     LazyRow (
                         modifier = Modifier
                             .padding(bottom = p.calculateBottomPadding())
-                            .fillMaxWidth(),
+                            .fillMaxWidth().fillMaxHeight(),
                         state = scrollState,
                         flingBehavior = snapState,
                     ) {
                         items(allItems.size) {
                             val item = allItems[it]
                             LazyColumn(
-    //                        modifier = Modifier.padding(
-    //                            bottom = p.calculateBottomPadding(),
-    //                        ),
                                 modifier = Modifier.width(
                                     windowSizeProvider.getScreenDimensions().screenWidth - 24.dp
                                 ),
-//                                state = listState,
                             ) {
                                 item {
                                     Box(

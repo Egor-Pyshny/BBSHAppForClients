@@ -50,6 +50,7 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-storage")
     implementation("com.google.android.play:integrity:1.2.0")
+    implementation("com.google.firebase:firebase-messaging:23.4.0")
     implementation("com.google.dagger:hilt-android:2.56.2")
     implementation("com.google.firebase:firebase-appcheck-playintegrity:17.1.1")
     implementation(libs.volley)

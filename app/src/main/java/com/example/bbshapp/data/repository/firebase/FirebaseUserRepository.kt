@@ -30,7 +30,7 @@ import javax.inject.Inject
 
 class FirebaseUserRepository@Inject constructor(): IUserRepository {
 
-    override fun signIn(phone: String): Flow<FirebaseResponse<User>> = flow {
+    override fun signIn(phone: String, id: String): Flow<FirebaseResponse<User>> = flow {
         emit(FirebaseResponse.Loading)
         try {
             val querySnapshot = Firebase.firestore.collection("users")
@@ -40,9 +40,10 @@ class FirebaseUserRepository@Inject constructor(): IUserRepository {
                 .await()
 
             val user = if (querySnapshot.isEmpty) {
-                val newUserRef = Firebase.firestore.collection("users").document()
+                val newUserRef = Firebase.firestore
+                    .collection("users")
+                    .document(id)
                 val newUser = User(
-                    id = newUserRef.id,
                     phone = phone,
                     name = "Ваше имя"
                 )
@@ -59,30 +60,18 @@ class FirebaseUserRepository@Inject constructor(): IUserRepository {
         }
     }
 
-    override fun getUser(phone: String): Flow<FirebaseResponse<User?>> = callbackFlow {
-        trySend(FirebaseResponse.Loading)
-        val listener = Firebase.firestore.collection("users")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    Log.w("Menu listener", "listen:error", error)
-                    return@addSnapshotListener
-                }
-                val querySnapshot = runBlocking {
-                    snapshot!!.query
-                        .whereEqualTo("phone", phone)
-                        .limit(1)
-                        .get().await()
-                }
-                val user = if (querySnapshot.isEmpty) {
-                    null
-                } else {
-                    querySnapshot.documents[0].toObject(User::class.java)!!.copy(
-                        id = querySnapshot.documents[0].id
-                    )
-                }
-                trySend(FirebaseResponse.Success(user))
-            }
-        awaitClose { listener.remove() }
+    override fun getUser(id: String): Flow<FirebaseResponse<User?>> = flow {
+        emit(FirebaseResponse.Loading)
+        val userSnapshot = Firebase.firestore.collection("users")
+            .document(id)
+            .get()
+            .await()
+        if (userSnapshot.exists()) {
+            val user = userSnapshot.toObject(User::class.java)
+            emit(FirebaseResponse.Success(user))
+        } else {
+            emit(FirebaseResponse.Failure(code = 404, errorMessage = "Not found"))
+        }
     }.onStart {
         emit(FirebaseResponse.Loading)
     }
