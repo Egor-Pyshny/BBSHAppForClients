@@ -54,6 +54,7 @@ import com.example.bbshapp.ui.components.AnimatedDrawerItem
 import com.example.bbshapp.ui.components.BottomBar
 import com.example.bbshapp.ui.components.TopBar
 import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
+import com.example.bbshapp.ui.messages.viewmodel.MessageViewModel
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
@@ -66,6 +67,7 @@ import my.nanihadesuka.compose.ScrollbarSettings
 @Composable
 fun MainScreen(
     viewModel: MainScreenViewModel,
+    messagesViewModel: MessageViewModel,
     bottomSheetViewModel: AuthSheetViewModel,
     sheetStateViewModel: SheetStateViewModel,
     imageLoader: ImageLoader,
@@ -94,6 +96,7 @@ fun MainScreen(
     if (currentDestination?.route == GraphRoutes.PickLocation.route) {
         MainNavGraph(
             menuViewModel = viewModel,
+            messagesViewModel = messagesViewModel,
             imageLoader = imageLoader,
             navController = navController,
             profileViewModel = profileViewModel,
@@ -139,6 +142,7 @@ fun MainScreen(
                                     text = itemsText[index],
                                     icon = painterResource(items[index]),
                                     index = index,
+                                    messagesViewModel = messagesViewModel,
                                     drawerState = drawerState,
                                     bucketViewModel = bucketViewModel,
                                     onItemClick = {
@@ -164,7 +168,7 @@ fun MainScreen(
                                                 sheetStateViewModel.setSheet(SheetType.Orders)
                                             }
                                             4 -> {
-
+                                                sheetStateViewModel.setSheet(SheetType.Messages)
                                             }
                                         }
                                     }
@@ -208,6 +212,7 @@ fun MainScreen(
             ) { padding ->
                 MainNavGraph(
                     menuViewModel = viewModel,
+                    messagesViewModel = messagesViewModel,
                     imageLoader = imageLoader,
                     navController = navController,
                     profileViewModel = profileViewModel,

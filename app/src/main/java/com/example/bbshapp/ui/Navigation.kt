@@ -34,6 +34,8 @@ import com.example.bbshapp.ui.location_picker.ui.LocationPickerScreen
 import com.example.bbshapp.ui.main.ui.MainScreen
 import com.example.bbshapp.ui.main.ui.MenuScreen
 import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
+import com.example.bbshapp.ui.messages.ui.MessagesScreen
+import com.example.bbshapp.ui.messages.viewmodel.MessageViewModel
 import com.example.bbshapp.ui.orders.ui.OrdersScreen
 import com.example.bbshapp.ui.orders.viewmodel.OrderViewModel
 import com.example.bbshapp.ui.profile.ui.ProfileEditScreen
@@ -64,6 +66,7 @@ fun RootNavGraph(
 ) {
     val startDestination = GraphRoutes.Loading.route
     val menuViewModel: MainScreenViewModel = hiltViewModel()
+    val messagesViewModel: MessageViewModel = hiltViewModel()
     val profileViewModel: ProfileViewModel = hiltViewModel()
     val bucketViewModel: BucketViewModel = hiltViewModel()
     val bottomSheetViewModel: AuthSheetViewModel = viewModel()
@@ -95,6 +98,7 @@ fun RootNavGraph(
             composable(route = GraphRoutes.Loading.route) {
                 LoadingScreen(
                     viewModel = menuViewModel,
+                    messagesViewModel = messagesViewModel,
                     imageLoader = imageLoader,
                     navController = navController,
                     profileViewModel = profileViewModel,
@@ -103,6 +107,7 @@ fun RootNavGraph(
             composable(route = GraphRoutes.MainGraph.route) {
                 MainScreen(
                     viewModel = menuViewModel,
+                    messagesViewModel = messagesViewModel,
                     bottomSheetViewModel = bottomSheetViewModel,
                     imageLoader = imageLoader,
                     profileViewModel = profileViewModel,
@@ -120,6 +125,7 @@ fun RootNavGraph(
 fun MainNavGraph(
     navController: NavHostController,
     menuViewModel: MainScreenViewModel,
+    messagesViewModel: MessageViewModel,
     bucketViewModel: BucketViewModel,
     bottomSheetViewModel: AuthSheetViewModel,
     sheetStateViewModel: SheetStateViewModel,
@@ -137,6 +143,9 @@ fun MainNavGraph(
         skipPartiallyExpanded = true,
     )
     val ordersModalSheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+    )
+    val messagesModalSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
     )
     val bottomSheetState by bottomSheetViewModel.uiState.collectAsState()
@@ -185,6 +194,7 @@ fun MainNavGraph(
                 bottomSheetViewModel = bottomSheetViewModel,
                 profileViewModel = profileViewModel,
                 authSheetState = authSheetState,
+                messageViewModel = messagesViewModel,
             )
         }
         SheetType.Bucket -> {
@@ -223,6 +233,15 @@ fun MainNavGraph(
                 authSheetViewModel = bottomSheetViewModel,
                 profileViewModel = profileViewModel,
                 bucketViewModel = bucketViewModel,
+            )
+        }
+        SheetType.Messages -> {
+            MessagesScreen(
+                sheetStateViewModel = sheetStateViewModel,
+                messagesModalSheetState = messagesModalSheetState,
+                authSheetViewModel = bottomSheetViewModel,
+                profileViewModel = profileViewModel,
+                messagesViewModel = messagesViewModel,
             )
         }
         SheetType.None -> Unit

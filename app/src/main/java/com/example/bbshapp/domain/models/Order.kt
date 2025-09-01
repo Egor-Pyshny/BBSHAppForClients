@@ -23,5 +23,6 @@ enum class OrderStatus {
     PENDING,
     ACCEPTED,
     DECLINED,
+    DONE,
 }
 

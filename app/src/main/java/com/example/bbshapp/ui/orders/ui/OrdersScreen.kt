@@ -85,7 +85,6 @@ fun OrdersScreen(
         if (!isLoggedIn && userState.user != null) {
             ordersViewModel.getOrders(
                 userId = userState.user!!.id,
-                locationId = appState.getState().pickedLocation.id
             )
         }
     }
@@ -398,57 +397,38 @@ fun OrderCard(
             Spacer(Modifier.height(4.dp))
         }
     }
+    Spacer(Modifier.height(16.dp))
 }
 
 @Composable
 fun StatusBar(
     status: OrderStatus
 ) {
-    when (status) {
+    val ( color, text ) = when (status) {
         OrderStatus.PENDING -> {
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "ожидание",
-                    fontSize = 13.sp,
-                )
-            }
+            Pair(MaterialTheme.colorScheme.surfaceVariant, "ожидание")
         }
         OrderStatus.ACCEPTED -> {
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = Color(0xFF1f8f1f),
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "принят",
-                    fontSize = 13.sp
-                )
-            }
+            Pair(Color(0xFF1f8f1f), "принят")
         }
         OrderStatus.DECLINED -> {
-            Box(
-                modifier = Modifier
-                    .background(
-                        color = MaterialTheme.colorScheme.onTertiaryFixedVariant,
-                        shape = MaterialTheme.shapes.extraSmall
-                    )
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "отклонен",
-                    fontSize = 13.sp,
-                )
-            }
+            Pair(MaterialTheme.colorScheme.onTertiaryFixedVariant, "отклонен")
         }
+        OrderStatus.DONE -> {
+            Pair(Color(0xFF1f8f1f), "готов")
+        }
+    }
+    Box(
+        modifier = Modifier
+            .background(
+                color = color,
+                shape = MaterialTheme.shapes.extraSmall
+            )
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp
+        )
     }
 }

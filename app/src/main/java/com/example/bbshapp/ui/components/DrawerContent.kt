@@ -53,8 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.bbshapp.R
+import com.example.bbshapp.data.repository.firebase.FirebaseMessageRepository
+import com.example.bbshapp.domain.models.Message
 import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.bucket.viewmodel.BucketViewModel
+import com.example.bbshapp.ui.messages.viewmodel.MessageViewModel
+import com.example.bbshapp.utils.FirebaseResponse
 import kotlinx.coroutines.launch
 import my.nanihadesuka.compose.ColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
@@ -129,11 +133,13 @@ fun AnimatedDrawerItem(
     index: Int,
     drawerState: DrawerState,
     bucketViewModel: BucketViewModel,
+    messagesViewModel: MessageViewModel,
     onItemClick: () -> Unit
 ) {
     val bucketState by bucketViewModel.bucket.collectAsState()
     val initialOffset = 260.dp
     var shouldAnimate by remember { mutableStateOf(false) }
+    val messages by messagesViewModel.messagesStatus.collectAsState()
 
     val slideOffset by animateDpAsState(
         targetValue = if (shouldAnimate) 0.dp else initialOffset,
@@ -171,6 +177,25 @@ fun AnimatedDrawerItem(
             Box {
                 if (text == stringResource(R.string.bucket) && bucketState.dishes.isNotEmpty()) {
                     val amount = bucketState.dishes.sumOf { it.quantity }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd).zIndex(10f)
+                            .offset(x = 8.dp, y = (-6).dp)
+                            .size(16.dp)
+                            .background(Color.Red, shape = CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = amount.toString(),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            maxLines = 1
+                        )
+                    }
+                }
+                if (text == stringResource(R.string.messages) && messages is FirebaseResponse.Success) {
+                    val data = (messages as FirebaseResponse.Success<List<Message>>).data
+                    val amount = data.map { !it.isRead }.size
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd).zIndex(10f)

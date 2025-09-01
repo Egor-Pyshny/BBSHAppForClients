@@ -51,6 +51,7 @@ import com.example.bbshapp.domain.models.User
 import com.example.bbshapp.ui.authSheet.viewmodel.AuthSheetViewModel
 import com.example.bbshapp.ui.components.OtpInputField
 import com.example.bbshapp.ui.components.PhoneNumberTextField
+import com.example.bbshapp.ui.messages.viewmodel.MessageViewModel
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
@@ -70,6 +71,7 @@ import kotlinx.coroutines.runBlocking
 @Composable
 fun AuthBottomSheet(
     sheetStateViewModel: SheetStateViewModel,
+    messageViewModel: MessageViewModel,
     bottomSheetViewModel: AuthSheetViewModel,
     profileViewModel: ProfileViewModel,
     authSheetState: SheetState,
@@ -432,6 +434,7 @@ fun AuthBottomSheet(
                     bottomSheetViewModel.saveUserPhone(uiState.phone)
                 }
                 profileViewModel.setUser(user)
+                messageViewModel.getMessages(user.id)
                 sheetStateViewModel.setSheet(SheetType.None)
             }
             else -> {}

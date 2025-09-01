@@ -29,6 +29,7 @@ import com.example.bbshapp.domain.models.Menu
 import com.example.bbshapp.domain.models.User
 import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
+import com.example.bbshapp.ui.messages.viewmodel.MessageViewModel
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.utils.FirebaseResponse
 import com.google.firebase.Firebase
@@ -40,6 +41,7 @@ import kotlinx.coroutines.runBlocking
 @Composable
 fun LoadingScreen(
     viewModel: MainScreenViewModel,
+    messagesViewModel: MessageViewModel,
     profileViewModel: ProfileViewModel,
     imageLoader: ImageLoader,
     navController: NavController,
@@ -158,6 +160,7 @@ fun LoadingScreen(
                 }
                 profileViewModel.setIsSignedIn(true)
                 profileViewModel.setUser(user)
+                messagesViewModel.getMessages(user.id)
             }
             isLoading = false
         }

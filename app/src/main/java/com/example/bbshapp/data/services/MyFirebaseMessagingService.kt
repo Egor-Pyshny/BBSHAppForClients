@@ -29,14 +29,13 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
 
-        val data = remoteMessage.data
         val title = remoteMessage.notification?.title ?: "Новое уведомление"
         val body = remoteMessage.notification?.body ?: ""
 
-        showNotification(title, body, data)
+        showNotification(title, body)
     }
 
-    private fun showNotification(title: String, message: String, data: Map<String, String>) {
+    private fun showNotification(title: String, message: String) {
         val channelId = "default_channel_id"
         val notificationManager =
             getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -58,12 +57,14 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.logo)
             .setContentTitle(title)
-            .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
 
-        notificationManager.notify(Random.nextInt(), notification)
+        if (message.isNotEmpty()) {
+            notification.setContentText(message)
+        }
+
+        notificationManager.notify(Random.nextInt(), notification.build())
     }
 }

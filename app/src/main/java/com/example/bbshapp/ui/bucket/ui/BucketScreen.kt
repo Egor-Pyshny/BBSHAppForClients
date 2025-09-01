@@ -332,7 +332,7 @@ fun BucketScreen(
                             }
                         }
                     },
-                    modifier = modifier.fillMaxHeight(.92f),
+                    modifier = modifier.fillMaxHeight(.9f),
                 ) { p ->
                     Box(modifier = modifier.fillMaxSize()) {
                         val data = (menuRequest as FirebaseResponse.Success<Menu>).data

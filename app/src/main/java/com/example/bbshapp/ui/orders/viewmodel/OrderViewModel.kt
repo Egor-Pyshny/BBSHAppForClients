@@ -18,10 +18,10 @@ class OrderViewModel@Inject constructor(
     private val _orders = MutableStateFlow<FirebaseResponse<List<Order>>?>(null)
     val ordersStatus: StateFlow<FirebaseResponse<List<Order>>?> = _orders
 
-    fun getOrders(userId: String, locationId: String) = baseRequest(
+    fun getOrders(userId: String) = baseRequest(
         _orders
     ) {
-        orderRepository.getOrdersByUser(userId, locationId)
+        orderRepository.getOrdersByUser(userId)
     }
 
     fun stopListeningOrders() {

@@ -53,10 +53,8 @@ class FirebaseOrdersRepository @Inject constructor(): IOrdersRepository {
     override fun makeOrder(order: Order): Flow<FirebaseResponse<Unit>> = flow {
         emit(FirebaseResponse.Loading)
         try {
-            val orderId = generateNextOrderId()
+            val orderId = generateNextOrderId(order.locationId)
             val docRef = Firebase.firestore
-                .collection("locations")
-                .document(order.locationId)
                 .collection("orders")
                 .add(order.copy(
                     orderNumber = orderId
@@ -68,11 +66,11 @@ class FirebaseOrdersRepository @Inject constructor(): IOrdersRepository {
         }
     }
 
-    suspend fun generateNextOrderId(): Long {
+    suspend fun generateNextOrderId(locationId: String): Long {
         val db = Firebase.firestore
         val counterRef = db
             .collection("counters")
-            .document("ordersCounter")
+            .document(locationId)
 
         return db.runTransaction { transaction ->
             val snapshot = transaction.get(counterRef)
@@ -85,11 +83,9 @@ class FirebaseOrdersRepository @Inject constructor(): IOrdersRepository {
         }.await()
     }
 
-    override fun getOrdersByUser(userId: String, locationId: String): Flow<FirebaseResponse<List<Order>>> = callbackFlow {
+    override fun getOrdersByUser(userId: String): Flow<FirebaseResponse<List<Order>>> = callbackFlow {
         trySend(FirebaseResponse.Loading)
         listenerRegistration = Firebase.firestore
-            .collection("locations")
-            .document(locationId)
             .collection("orders")
             .whereEqualTo("userId", userId)
             .orderBy("updatedTime", Query.Direction.DESCENDING)

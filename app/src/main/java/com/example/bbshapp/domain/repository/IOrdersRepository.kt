@@ -7,6 +7,6 @@ import kotlinx.coroutines.flow.Flow
 
 interface IOrdersRepository {
     fun makeOrder(order: Order): Flow<FirebaseResponse<Unit>>
-    fun getOrdersByUser(userId: String, locationId: String): Flow<FirebaseResponse<List<Order>>>
+    fun getOrdersByUser(userId: String): Flow<FirebaseResponse<List<Order>>>
     fun stopObservingOrders()
 }
