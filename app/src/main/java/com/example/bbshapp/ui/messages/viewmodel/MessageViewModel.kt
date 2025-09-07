@@ -20,10 +20,18 @@ class MessageViewModel@Inject constructor(
     private val _messages = MutableStateFlow<FirebaseResponse<List<Message>>?>(null)
     val messagesStatus: StateFlow<FirebaseResponse<List<Message>>?> = _messages
 
+    private val _mark = MutableStateFlow<FirebaseResponse<Unit>?>(null)
+
     fun getMessages(userId: String) = baseRequest(
         _messages
     ) {
         messageRepository.getAllMessages(userId)
+    }
+
+    fun markMessagesAsRead(messages: List<Message>) = baseRequest(
+        _mark
+    ) {
+        messageRepository.markMessagesAsRead(messages)
     }
 
     fun stopListeningMessages() {

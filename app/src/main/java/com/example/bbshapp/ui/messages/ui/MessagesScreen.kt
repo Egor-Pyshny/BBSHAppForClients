@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -39,16 +40,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.bbshapp.di.BroadcastEntryPoint
 import com.example.bbshapp.domain.models.Message
-import com.example.bbshapp.domain.models.Order
 import com.example.bbshapp.ui.authSheet.viewmodel.AuthSheetViewModel
 import com.example.bbshapp.ui.messages.viewmodel.MessageViewModel
-import com.example.bbshapp.ui.orders.ui.OrderCard
-import com.example.bbshapp.ui.orders.ui.StatusBar
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
 import com.example.bbshapp.utils.FirebaseResponse
-import com.example.bbshapp.utils.millisToDateTime
 import dagger.hilt.android.EntryPointAccessors
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -71,6 +68,16 @@ fun MessagesScreen(
         BroadcastEntryPoint::class.java
     )
     val windowSizeProvider = entryPoint.windowSizeProvider()
+
+    LaunchedEffect(messages) {
+        if (messages is FirebaseResponse.Success) {
+            val data = (messages as FirebaseResponse.Success<List<Message>>).data
+            val list = data.filter { !it.isRead }
+            if (list.isNotEmpty()) {
+                messagesViewModel.markMessagesAsRead(list)
+            }
+        }
+    }
 
     ModalBottomSheet(
         shape = MaterialTheme.shapes.medium.copy(
@@ -170,6 +177,7 @@ fun MessagesScreen(
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun MessageCard(
     message: Message,

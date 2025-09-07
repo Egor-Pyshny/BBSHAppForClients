@@ -195,21 +195,23 @@ fun AnimatedDrawerItem(
                 }
                 if (text == stringResource(R.string.messages) && messages is FirebaseResponse.Success) {
                     val data = (messages as FirebaseResponse.Success<List<Message>>).data
-                    val amount = data.map { !it.isRead }.size
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd).zIndex(10f)
-                            .offset(x = 8.dp, y = (-6).dp)
-                            .size(16.dp)
-                            .background(Color.Red, shape = CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = amount.toString(),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                            maxLines = 1
-                        )
+                    val amount = data.filter { !it.isRead }.size
+                    if (amount != 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd).zIndex(10f)
+                                .offset(x = 8.dp, y = (-6).dp)
+                                .size(16.dp)
+                                .background(Color.Red, shape = CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = amount.toString(),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
                 Icon(painter = icon, contentDescription = null)
