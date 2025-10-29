@@ -566,7 +566,7 @@ fun MapControls(
                     val cameraPosition = myMapView?.mapWindow?.map?.cameraPosition
                     if (cameraPosition != null) {
                         val currentZoom = cameraPosition.zoom
-                        myMapView?.mapWindow?.map?.move(
+                        myMapView.mapWindow?.map?.move(
                             CameraPosition(
                                 cameraPosition.target,
                                 currentZoom + 1f,
@@ -592,7 +592,7 @@ fun MapControls(
                     val cameraPosition = myMapView?.mapWindow?.map?.cameraPosition
                     if (cameraPosition != null) {
                         val currentZoom = cameraPosition.zoom
-                        myMapView?.mapWindow?.map?.move(
+                        myMapView.mapWindow?.map?.move(
                             CameraPosition(
                                 cameraPosition.target,
                                 currentZoom - 1f,

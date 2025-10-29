@@ -35,9 +35,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
@@ -398,7 +398,7 @@ fun BucketScreen(
                                         shape = MaterialTheme.shapes.medium,
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Default.Comment,
+                                                Icons.AutoMirrored.Filled.Comment,
                                                 contentDescription = "Comment"
                                             )
                                         },
@@ -1175,7 +1175,10 @@ fun TimePicker(
             ),
         ) {
             OutlinedTextField(
-                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                modifier = Modifier.menuAnchor(
+                    type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                    enabled = true
+                ).fillMaxWidth(),
                 state = state,
                 shape = MaterialTheme.shapes.medium,
                 readOnly = true,
@@ -1204,7 +1207,7 @@ fun TimePicker(
                         text = {
                             Text(
                                 option,
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         },
                         onClick = {
@@ -1257,7 +1260,10 @@ fun PayMethodPicker(
             ),
         ) {
             TextField(
-                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                modifier = Modifier.menuAnchor(
+                    type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                    enabled = true
+                ).fillMaxWidth(),
                 state = state,
                 shape = MaterialTheme.shapes.medium,
                 readOnly = true,
@@ -1286,7 +1292,7 @@ fun PayMethodPicker(
                         text = {
                             Text(
                                 option,
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         },
                         onClick = {

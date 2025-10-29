@@ -16,7 +16,7 @@ import javax.inject.Singleton
 class WindowSizeProvider @Inject constructor() {
     private var size: WindowSizeClass? = null
     private var edgesMargin: Dp = 24.dp
-    private lateinit var paddings: PaddingValues;
+    private lateinit var paddings: PaddingValues
 
     @Composable
     fun getScreenDimensions(): ScreenDimensions {

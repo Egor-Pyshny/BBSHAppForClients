@@ -217,7 +217,7 @@ fun CarouselScreen(
                                             _extra = menu.sauces.find { it.id == item.key }
                                         }
                                         if (_extra != null) {
-                                            _extrasPrice += (_extra!!.sizes[0].price * item.value)
+                                            _extrasPrice += (_extra.sizes[0].price * item.value)
                                         }
                                     }
                                     val totalPrice = if (_price != null) {
@@ -362,7 +362,7 @@ fun CarouselScreen(
                                             .aspectRatio(4f / 3f)
                                     ) {
                                         SubcomposeAsyncImage(
-                                            model = item!!.imageUrl,
+                                            model = item.imageUrl,
                                             imageLoader = imageLoader,
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
@@ -440,7 +440,7 @@ fun CarouselScreen(
                                                     color = Color.White
                                                 ).toSpanStyle()
                                             ) {
-                                                append(item!!.title)
+                                                append(item.title)
                                             }
                                         },
                                         modifier = Modifier
@@ -453,7 +453,7 @@ fun CarouselScreen(
                                             ),
                                         textAlign = TextAlign.Start,
                                     )
-                                    if (item!!.description != null && item.description!!.isNotEmpty()) {
+                                    if (item.description != null && item.description!!.isNotEmpty()) {
                                         Text(
                                             modifier = Modifier.fillMaxWidth()
                                                 .padding(
