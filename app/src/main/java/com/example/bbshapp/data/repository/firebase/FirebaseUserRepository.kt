@@ -60,18 +60,25 @@ class FirebaseUserRepository@Inject constructor(): IUserRepository {
         }
     }
 
-    override fun getUser(id: String): Flow<FirebaseResponse<User?>> = flow {
-        emit(FirebaseResponse.Loading)
-        val userSnapshot = Firebase.firestore.collection("users")
+    override fun getUser(id: String): Flow<FirebaseResponse<User?>> = callbackFlow {
+        trySend(FirebaseResponse.Loading)
+        val listener = Firebase.firestore.collection("users")
             .document(id)
-            .get()
-            .await()
-        if (userSnapshot.exists()) {
-            val user = userSnapshot.toObject(User::class.java)
-            emit(FirebaseResponse.Success(user))
-        } else {
-            emit(FirebaseResponse.Failure(code = 404, errorMessage = "Not found"))
-        }
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(FirebaseResponse.Failure(code = -1, errorMessage = error.message ?: "Unknown error"))
+                    return@addSnapshotListener
+                }
+
+                if (snapshot != null && snapshot.exists()) {
+                    val user = snapshot.toObject(User::class.java)
+                    trySend(FirebaseResponse.Success(user))
+                } else {
+                    trySend(FirebaseResponse.Failure(code = 404, errorMessage = "Not found"))
+                }
+            }
+
+        awaitClose { listener.remove() }
     }.onStart {
         emit(FirebaseResponse.Loading)
     }
@@ -84,6 +91,24 @@ class FirebaseUserRepository@Inject constructor(): IUserRepository {
                 mapOf(
                     "name" to name,
                     "surname" to surname,
+                )
+            ).await()
+            emit(FirebaseResponse.Success(Unit))
+        } catch (e: Exception) {
+            emit(FirebaseResponse.Failure(
+                errorMessage = e.message.toString(),
+                code = 500,
+            ))
+        }
+    }
+
+    override fun updateUserFavourite(id: String, list: List<String>): Flow<FirebaseResponse<Unit>> = flow {
+        emit(FirebaseResponse.Loading)
+        try {
+            val userRef = Firebase.firestore.collection("users").document(id)
+            userRef.update(
+                mapOf(
+                    "favourites" to list,
                 )
             ).await()
             emit(FirebaseResponse.Success(Unit))

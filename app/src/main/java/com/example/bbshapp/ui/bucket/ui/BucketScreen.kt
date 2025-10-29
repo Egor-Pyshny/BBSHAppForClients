@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
@@ -100,6 +101,7 @@ import coil3.ImageLoader
 import coil3.compose.SubcomposeAsyncImage
 import com.example.bbshapp.R
 import com.example.bbshapp.di.BroadcastEntryPoint
+import com.example.bbshapp.domain.models.ExtrasWithQuantity
 import com.example.bbshapp.domain.models.MeasurementUnit
 import com.example.bbshapp.domain.models.Menu
 import com.example.bbshapp.domain.models.MenuItem
@@ -108,6 +110,7 @@ import com.example.bbshapp.domain.models.Shawarma
 import com.example.bbshapp.domain.models.Snack
 import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.authSheet.viewmodel.AuthSheetViewModel
+import com.example.bbshapp.ui.bucket.domain.BucketUiState
 import com.example.bbshapp.ui.bucket.viewmodel.BucketViewModel
 import com.example.bbshapp.ui.components.DottedLine
 import com.example.bbshapp.ui.components.DropdownTrailingIcon
@@ -117,7 +120,9 @@ import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
 import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
+import com.example.bbshapp.ui.utils.ApplicationState
 import com.example.bbshapp.ui.utils.PhoneVisualTransformation
+import com.example.bbshapp.ui.utils.WindowSizeProvider
 import com.example.bbshapp.utils.FirebaseResponse
 import com.razzaghi.compose_loading_dots.LoadingScaly
 import dagger.hilt.android.EntryPointAccessors
@@ -134,32 +139,33 @@ fun BucketScreen(
     navController: NavController,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
     val entryPoint = EntryPointAccessors.fromApplication(
         LocalContext.current.applicationContext,
         BroadcastEntryPoint::class.java
     )
     val windowSizeProvider = entryPoint.windowSizeProvider()
     val appState = entryPoint.appState()
+
     val bucketState by bucketViewModel.bucket.collectAsState()
     val makeOrderState by bucketViewModel.makeOrderStatus.collectAsState()
     val isLoggedIn by authSheetViewModel.isSignedIn().collectAsState(initial = false)
     val menuRequest by menuViewModel.menu.collectAsState()
     val userState by profileViewModel.uiState.collectAsState()
+
     var secondStep by remember { mutableStateOf(false) }
-    var showCleanBucketDialog by remember { mutableStateOf(false) }
-    var showFillAllDialog by remember { mutableStateOf(false) }
-    var showBanDialog by remember { mutableStateOf(false) }
+
+    var dialogState by remember { mutableStateOf(DialogState.NONE) }
+
     val bucketModalSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
     )
-    val timeOptions = stringArrayResource(R.array.time_options)
-    val paymentMethods = stringArrayResource(R.array.payment_methods)
 
     var timeExpanded by remember { mutableStateOf(false) }
     var paymentExpanded by remember { mutableStateOf(false) }
     val paymentTextFieldState = rememberTextFieldState()
     val timeTextFieldState = rememberTextFieldState()
+
+    val listState = rememberLazyListState()
 
     ModalBottomSheet(
         shape = MaterialTheme.shapes.medium.copy(
@@ -169,258 +175,93 @@ fun BucketScreen(
         onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
         sheetState = bucketModalSheetState,
         sheetGesturesEnabled = false,
-        dragHandle = {
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .background(color = if (makeOrderState is FirebaseResponse.Loading)
-                            Color.Black.copy(alpha = 0.7f)
-                        else
-                            Color.Transparent
-                    )
-            ) {
-                Box(
-                    modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
-                        .padding(
-                            end = windowSizeProvider.getEdgeSpacing(),
-                            top = 8.dp,
-                            bottom = 8.dp,
-                        ).background(Color.Black, RoundedCornerShape(100))
-                        .clickable {
-                            if (secondStep) {
-                                secondStep = false
-                            } else {
-                                sheetStateViewModel.setSheet(SheetType.None)
-                            }
-                        },
-                ) {
-                    Icon(
-                        modifier = Modifier.padding(4.dp),
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = Color.White
-                    )
-                }
-                if (!secondStep) {
-                    Box(
-                        modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
-                            .padding(
-                                end = windowSizeProvider.getEdgeSpacing() + 42.dp,
-                                top = 8.dp,
-                                bottom = 8.dp,
-                            ).background(Color.Black, RoundedCornerShape(100))
-                            .clickable {
-                                showCleanBucketDialog = true
-                            },
-                    ) {
-                        Icon(
-                            modifier = Modifier.padding(4.dp),
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Clear",
-                            tint = Color.White
-                        )
-                    }
-                }
-            }
-        },
+        dragHandle = {},
+        modifier = Modifier.padding(windowSizeProvider.getPaddings()),
         containerColor = MaterialTheme.colorScheme.surface,
-        scrimColor = Color.Black.copy(alpha = 0.5f),
+        scrimColor = Color.Black.copy(alpha = 0.93f),
     ) {
         when (menuRequest) {
             is FirebaseResponse.Loading -> {}
             is FirebaseResponse.Success -> {
                 Scaffold(
                     bottomBar = {
-                        if (bucketState.dishes.isNotEmpty()) {
-                            Box(
-                                modifier = Modifier.fillMaxWidth()
-                                    .background(color = if (makeOrderState is FirebaseResponse.Loading)
-                                        Color.Black.copy(alpha = 0.7f)
-                                    else
-                                        Color.Transparent
-                                    )
-                            ) {
-                                Button(
-                                    onClick = {
-                                        if (!secondStep) {
-                                            if (!isLoggedIn || userState.user == null) {
-                                                sheetStateViewModel.setSheet(SheetType.Auth)
-                                            } else {
-                                                secondStep = true
-                                                bucketViewModel.setName(userState.user!!.name ?: "")
-                                                bucketViewModel.setPhone(userState.user!!.phone)
-                                            }
+                        BottomBar(
+                            bucketViewModel = bucketViewModel,
+                            secondStep = secondStep,
+                            windowSizeProvider = windowSizeProvider,
+                            onClick = {
+                                if (!secondStep) {
+                                    if (!isLoggedIn || userState.user == null) {
+                                        sheetStateViewModel.setSheet(SheetType.Auth)
+                                    } else {
+                                        secondStep = true
+                                        bucketViewModel.setName(userState.user!!.name ?: "")
+                                        bucketViewModel.setPhone(userState.user!!.phone)
+                                    }
+                                } else {
+                                    if (
+                                        bucketState.phone.isNotEmpty() &&
+                                        bucketState.payment.isNotEmpty() &&
+                                        bucketState.time.isNotEmpty() &&
+                                        bucketState.name.isNotEmpty()
+                                    ) {
+                                        if (!isLoggedIn || userState.user == null) {
+                                            sheetStateViewModel.setSheet(SheetType.Auth)
                                         } else {
-                                            if (
-                                                bucketState.phone.isNotEmpty() &&
-                                                bucketState.payment.isNotEmpty() &&
-                                                bucketState.time.isNotEmpty() &&
-                                                bucketState.name.isNotEmpty()
-                                            ) {
-                                                if (!isLoggedIn || userState.user == null) {
-                                                    sheetStateViewModel.setSheet(SheetType.Auth)
-                                                } else {
-                                                    if (userState.user!!.banned) {
-                                                        showBanDialog = true
-                                                    } else {
-                                                        bucketViewModel.makeOrder(
-                                                            Order(
-                                                                userId = userState.user!!.id,
-                                                                locationId = appState.getState().pickedLocation.id,
-                                                                locationName = appState.getState().pickedLocation.title,
-                                                                phone = bucketState.phone,
-                                                                name = bucketState.name,
-                                                                time = bucketState.time,
-                                                                payment = bucketState.payment,
-                                                                comment = bucketState.comment,
-                                                                dishes = bucketState.dishes
-                                                            )
-                                                        )
-                                                    }
-                                                }
+                                            if (userState.user!!.banned) {
+                                                dialogState = DialogState.BAN
                                             } else {
-                                                showFillAllDialog = true
+                                                bucketViewModel.makeOrder(
+                                                    Order(
+                                                        userId = userState.user!!.id,
+                                                        locationId = appState.getState().pickedLocation.id,
+                                                        locationName = appState.getState().pickedLocation.title,
+                                                        phone = bucketState.phone,
+                                                        name = bucketState.name,
+                                                        time = bucketState.time,
+                                                        payment = bucketState.payment,
+                                                        comment = bucketState.comment,
+                                                        dishes = bucketState.dishes
+                                                    )
+                                                )
                                             }
                                         }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xff1a73e9),
-                                        contentColor = Color.White
-                                    ),
-                                    contentPadding = PaddingValues(
-                                        top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
-                                        bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
-                                        start = windowSizeProvider.getEdgeSpacing(),
-                                        end = windowSizeProvider.getEdgeSpacing(),
-                                    ),
-                                    shape = MaterialTheme.shapes.medium,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            top = 5.dp,
-                                            bottom = 20.dp,
-                                            start = windowSizeProvider.getEdgeSpacing(),
-                                            end = windowSizeProvider.getEdgeSpacing()
-                                        )
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = if (!secondStep)
-                                                stringResource(R.string.continue_text_order)
-                                            else
-                                                stringResource(R.string.finish_order),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                color = Color.White,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 20.sp
-                                            ),
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
+                                    } else {
+                                        dialogState = DialogState.FILL_ALL
                                     }
                                 }
-                                Box(
-                                    modifier = Modifier.matchParentSize()
-                                        .background(color = if (makeOrderState is FirebaseResponse.Loading)
-                                            Color.Black.copy(alpha = 0.7f)
-                                        else
-                                            Color.Transparent
-                                        )
-                                ) {}
                             }
-                        }
+                        )
                     },
-                    modifier = modifier.fillMaxHeight(.9f),
+                    modifier = modifier.fillMaxHeight(.95f),
                 ) { p ->
                     Box(modifier = modifier.fillMaxSize()) {
                         val data = (menuRequest as FirebaseResponse.Success<Menu>).data
+                        ActionButtons(
+                            modifier = Modifier.align(Alignment.TopEnd),
+                            windowSizeProvider = windowSizeProvider,
+                            secondStep = secondStep,
+                            onCleanClick = {
+                                dialogState = DialogState.CLEAN
+                            },
+                            onCloseClick = {
+                                if (secondStep) {
+                                    secondStep = false
+                                } else {
+                                    sheetStateViewModel.setSheet(SheetType.None)
+                                }
+                            }
+                        )
                         if (!secondStep) {
                             if (bucketState.dishes.isEmpty()) {
-                                Column(
-                                    modifier = Modifier.padding(
-                                        bottom = p.calculateBottomPadding(),
-                                        start = windowSizeProvider.getEdgeSpacing(),
-                                        end = windowSizeProvider.getEdgeSpacing(),
-                                    ).fillMaxSize(),
-                                    verticalArrangement = Arrangement.Center,
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(
-                                            bottom = p.calculateBottomPadding(),
-                                            start = windowSizeProvider.getEdgeSpacing(),
-                                            end = windowSizeProvider.getEdgeSpacing(),
-                                        ).fillMaxHeight().fillMaxWidth(.8f),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.bag),
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(140.dp)
-                                                .padding(bottom = 25.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.empty_bucket_title),
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color.White
-                                            ),
-                                            modifier = Modifier.fillMaxWidth(),
-                                            textAlign = TextAlign.Center,
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.empty_bucket_description),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Normal,
-                                                color = Color.White
-                                            ),
-                                            modifier = Modifier.fillMaxWidth(),
-                                            textAlign = TextAlign.Center,
-                                        )
-                                        Button(
-                                            onClick = {
-                                                sheetStateViewModel.setSheet(SheetType.None)
-                                                navController.navigate(GraphRoutes.MainScreen.route)
-                                            },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = Color(0xff1a73e9),
-                                                contentColor = Color.White
-                                            ),
-                                            contentPadding = PaddingValues(
-                                                top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
-                                                bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                            ),
-                                            shape = MaterialTheme.shapes.medium,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(
-                                                    top = 20.dp,
-                                                )
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.open_bucket),
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontSize = 20.sp
-                                                    ),
-                                                    textAlign = TextAlign.Center,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                            }
-                                        }
+                                EmptyPlaceholder(
+                                    windowSizeProvider = windowSizeProvider,
+                                    p = p,
+                                    onClick = {
+                                        sheetStateViewModel.setSheet(SheetType.None)
+                                        navController.navigate(GraphRoutes.MainScreen.route)
                                     }
-                                }
+                                )
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.padding(
@@ -429,39 +270,10 @@ fun BucketScreen(
                                     state = listState,
                                 ) {
                                     item {
-                                        Button(
+                                        LocationButtons(
                                             onClick = { navController.navigate(GraphRoutes.PickLocation.route) },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            ),
-                                            shape = MaterialTheme.shapes.medium,
-                                            modifier = modifier.fillMaxWidth()
-                                                .padding(
-                                                    start = windowSizeProvider.getEdgeSpacing(),
-                                                    end = windowSizeProvider.getEdgeSpacing(),
-                                                )
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.only_pick_up),
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    color = Color.White,
-                                                ),
-                                                textAlign = TextAlign.Start,
-                                                modifier = Modifier.weight(1f, fill = false),
-                                            )
-                                        }
-                                        LocationButton(
-                                            modifier = Modifier.fillMaxWidth()
-                                                .padding(
-                                                    top = if (windowSizeProvider.isMediumHeight) 0.dp else 5.dp,
-                                                    start = windowSizeProvider.getEdgeSpacing(),
-                                                    end = windowSizeProvider.getEdgeSpacing(),
-                                                    bottom = if (windowSizeProvider.isMediumHeight) 5.dp else 10.dp,
-                                                ),
-                                            onClick = {
-                                                navController.navigate(GraphRoutes.PickLocation.route)
-                                            },
-                                            location = appState.getState().pickedLocation.title,
+                                            locationTitle = appState.getState().pickedLocation.title,
+                                            windowSizeProvider = windowSizeProvider,
                                         )
                                     }
                                     items(bucketState.dishes.size) { index ->
@@ -474,129 +286,24 @@ fun BucketScreen(
                                                     quantity = it
                                                 )
                                             },
+                                            modifier = Modifier.padding(top = 12.dp),
                                             imageLoader = imageLoader,
                                         )
-                                        if (index != bucketState.dishes.size - 1) {
-                                            DottedLine(
-                                                modifier = Modifier.padding(
-                                                    horizontal = windowSizeProvider.getEdgeSpacing(),
-                                                    vertical = 2.dp
-                                                ).fillMaxWidth()
-                                            )
-                                        }
                                     }
                                     item {
-                                        Text(
-                                            text = stringResource(R.string.add_to_order),
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color.White
-                                            ),
-                                            modifier = Modifier.padding(
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                top = 20.dp,
-                                                bottom = 16.dp,
-                                            )
+                                        ExtrasSection(
+                                            windowSizeProvider = windowSizeProvider,
+                                            bucketViewModel = bucketViewModel,
+                                            sauces = data.sauces,
+                                            extras = data.extras,
+                                            imageLoader = imageLoader
                                         )
-                                        LazyRow(
-                                            modifier = Modifier.padding(
-                                                bottom = 24.dp,
-                                            )
-                                        ) {
-                                            items(data.extras.size) { index ->
-                                                if (index == 0)
-                                                    VerticalDivider(thickness = 16.dp)
-                                                AddToOrderItem(
-                                                    dish = data.extras[index],
-                                                    imageLoader = imageLoader,
-                                                    modifier = Modifier
-                                                        .width(114.dp)
-                                                        .background(
-                                                            color = MaterialTheme.colorScheme.secondaryContainer,
-                                                            shape = MaterialTheme.shapes.medium
-                                                        ).clickable(
-                                                            indication = null,
-                                                            interactionSource = remember { MutableInteractionSource() },
-                                                            onClick = {
-                                                                bucketViewModel.addDish(
-                                                                    data.extras[index],
-                                                                    1,
-                                                                    data.extras[index].sizes[0]
-                                                                )
-                                                            }
-                                                        )
-                                                )
-                                                VerticalDivider(thickness = 16.dp)
-                                            }
-                                            items(data.sauces.size) { index ->
-                                                AddToOrderItem(
-                                                    dish = data.sauces[index],
-                                                    imageLoader = imageLoader,
-                                                    modifier = Modifier
-                                                        .width(114.dp)
-                                                        .background(
-                                                            color = MaterialTheme.colorScheme.secondaryContainer,
-                                                            shape = MaterialTheme.shapes.medium
-                                                        ).clickable(
-                                                            indication = null,
-                                                            interactionSource = remember { MutableInteractionSource() },
-                                                            onClick = {
-                                                                bucketViewModel.addDish(
-                                                                    data.sauces[index],
-                                                                    1,
-                                                                    data.extras[index].sizes[0]
-                                                                )
-                                                            }
-                                                        )
-                                                )
-                                                VerticalDivider(thickness = 16.dp)
-                                            }
-                                        }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(
-                                                    top = 5.dp,
-                                                    bottom = 20.dp,
-                                                    start = windowSizeProvider.getEdgeSpacing(),
-                                                    end = windowSizeProvider.getEdgeSpacing()
-                                                ).background(
-                                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                                    shape = MaterialTheme.shapes.medium,
-                                                )
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.fillMaxWidth().padding(
-                                                    top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
-                                                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
-                                                    start = windowSizeProvider.getEdgeSpacing(),
-                                                    end = windowSizeProvider.getEdgeSpacing(),
-                                                ),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                            ) {
-                                                val price =
-                                                    bucketState.dishes.sumOf { it.price.price.toDouble() * it.quantity }
-                                                Text(
-                                                    text = stringResource(R.string.total_price),
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontSize = 20.sp
-                                                    ),
-                                                    textAlign = TextAlign.Center,
-                                                )
-                                                Text(
-                                                    text = "$price руб.",
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontSize = 20.sp
-                                                    ),
-                                                    textAlign = TextAlign.Center,
-                                                )
-                                            }
-                                        }
+                                    }
+                                    item {
+                                        TotalPrice(
+                                            windowSizeProvider = windowSizeProvider,
+                                            bucketState = bucketState,
+                                        )
                                     }
                                 }
                             }
@@ -608,242 +315,72 @@ fun BucketScreen(
                                 state = listState,
                             ) {
                                 item {
-                                    Button(
+                                    LocationButtons(
                                         onClick = { navController.navigate(GraphRoutes.PickLocation.route) },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        ),
-                                        shape = MaterialTheme.shapes.medium,
-                                        modifier = modifier.fillMaxWidth()
-                                            .padding(
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                            )
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.only_pick_up),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                color = Color.White,
-                                            ),
-                                            textAlign = TextAlign.Start,
-                                            modifier = Modifier.weight(1f, fill = false),
-                                        )
-                                    }
-                                    LocationButton(
-                                        modifier = Modifier.fillMaxWidth()
-                                            .padding(
-                                                top = if (windowSizeProvider.isMediumHeight) 0.dp else 5.dp,
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                                bottom = if (windowSizeProvider.isMediumHeight) 10.dp else 15.dp,
-                                            ),
-                                        onClick = {
-                                            navController.navigate(GraphRoutes.PickLocation.route)
-                                        },
-                                        location = appState.getState().pickedLocation.title,
+                                        locationTitle = appState.getState().pickedLocation.title,
+                                        windowSizeProvider = windowSizeProvider,
                                     )
-                                    Card(
-                                        modifier = Modifier.fillMaxWidth()
-                                            .padding(
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                                bottom = 10.dp
-                                            )
-                                    ) {
-                                        TextField(
-                                            value = bucketState.name,
-                                            onValueChange = { bucketViewModel.setName(it) },
-                                            modifier = Modifier
-                                                .fillMaxWidth(),
-                                            colors = TextFieldDefaults.colors().copy(
-                                                cursorColor = Color(0xff1a73e9),
-                                                unfocusedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                                focusedIndicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                            ),
-                                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                                color = Color.White,
-                                            ),
-                                            label = {
-                                                Text(
-                                                    text = "Имя",
-                                                    color = Color(0xFF999999),
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                            },
-                                            singleLine = true,
-                                        )
-                                        TextField(
-                                            value = bucketState.phone,
-                                            onValueChange = { bucketViewModel.setPhone(it) },
-                                            modifier = Modifier
-                                                .fillMaxWidth(),
-                                            colors = TextFieldDefaults.colors().copy(
-                                                cursorColor = Color(0xff1a73e9),
-                                                unfocusedIndicatorColor = Color.Transparent,
-                                                focusedIndicatorColor = Color.Transparent,
-                                            ),
-                                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                                color = Color.White,
-                                            ),
-                                            visualTransformation = PhoneVisualTransformation(
-                                                mask = "+XXX (XX) XXX-XX-XX",
-                                                maskNumber = 'X',
-                                            ),
-                                            label = {
-                                                Text(
-                                                    text = "Ваш номер телефона",
-                                                    color = Color(0xFF999999),
-                                                    fontWeight = FontWeight.SemiBold,
-                                                )
-                                            },
-                                            singleLine = true,
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier.padding(
-                                            bottom = 10.dp
-                                        )
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(
-                                                    start = 32.dp,
-                                                )
-                                                .zIndex(10f)
-                                        ) {
-                                            Text(
-                                                text = "Через сколько минут заберёте?",
-                                                fontSize = 14.sp
-                                            )
+                                }
+                                item {
+                                    TextFields(
+                                        windowSizeProvider = windowSizeProvider,
+                                        name = bucketState.name,
+                                        onNameChange = {
+                                            bucketViewModel.setName(it)
+                                        },
+                                        phone = bucketState.phone,
+                                        onPhoneChange = {
+                                            bucketViewModel.setPhone(it)
                                         }
-                                        ExposedDropdownMenuBox(
-                                            expanded = timeExpanded,
-                                            onExpandedChange = { timeExpanded = it },
-                                            modifier = Modifier.fillMaxWidth().padding(
-                                                top = 10.dp,
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                            ),
-                                        ) {
-                                            OutlinedTextField(
-                                                modifier = Modifier.menuAnchor().fillMaxWidth(),
-                                                state = timeTextFieldState,
-                                                shape = MaterialTheme.shapes.medium,
-                                                readOnly = true,
-                                                lineLimits = TextFieldLineLimits.SingleLine,
-                                                leadingIcon = {
-                                                    Icon(
-                                                        Icons.Default.Timer,
-                                                        contentDescription = "Comment"
-                                                    )
-                                                },
-                                                trailingIcon = { DropdownTrailingIcon(expanded = timeExpanded) },
-                                                colors = ExposedDropdownMenuDefaults.textFieldColors(
-                                                    focusedIndicatorColor = Color.Transparent,
-                                                    unfocusedIndicatorColor = Color.Transparent,
-                                                    disabledIndicatorColor = Color.Transparent,
-                                                    errorIndicatorColor = Color.Transparent,
-                                                )
+                                    )
+                                }
+                                item{
+                                    TimePicker(
+                                        windowSizeProvider = windowSizeProvider,
+                                        state = timeTextFieldState,
+                                        timeExpanded = timeExpanded,
+                                        onDismissRequest = {
+                                            timeExpanded = false
+                                        },
+                                        onExpandedChange = {
+                                            timeExpanded = it
+                                        },
+                                        onItemClick = { option ->
+                                            timeTextFieldState.setTextAndPlaceCursorAtEnd(
+                                                option
                                             )
-                                            ExposedDropdownMenu(
-                                                expanded = timeExpanded,
-                                                onDismissRequest = { timeExpanded = false },
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                            ) {
-                                                timeOptions.forEach { option ->
-                                                    DropdownMenuItem(
-                                                        text = {
-                                                            Text(
-                                                                option,
-                                                                style = MaterialTheme.typography.bodyLarge
-                                                            )
-                                                        },
-                                                        onClick = {
-                                                            timeTextFieldState.setTextAndPlaceCursorAtEnd(
-                                                                option
-                                                            )
-                                                            bucketViewModel.setTime(option)
-                                                            timeExpanded = false
-                                                        },
-                                                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                    Box {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(
-                                                    start = 32.dp,
-                                                )
-                                                .zIndex(10f)
-                                        ) {
-                                            Text(
-                                                text = "Выберите способ оплаты",
-                                                fontSize = 14.sp
+                                            bucketViewModel.setTime(option)
+                                            timeExpanded = false
+                                        },
+                                        options = stringArrayResource(R.array.time_options)
+                                    )
+                                }
+                                item {
+                                    PayMethodPicker(
+                                        windowSizeProvider = windowSizeProvider,
+                                        state = paymentTextFieldState,
+                                        paymentExpanded = paymentExpanded,
+                                        onDismissRequest = {
+                                            paymentExpanded = false
+                                        },
+                                        onExpandedChange = {
+                                            paymentExpanded = it
+                                        },
+                                        onItemClick = { option ->
+                                            paymentTextFieldState.setTextAndPlaceCursorAtEnd(
+                                                option
                                             )
-                                        }
-                                        ExposedDropdownMenuBox(
-                                            expanded = paymentExpanded,
-                                            onExpandedChange = { paymentExpanded = it },
-                                            modifier = Modifier.fillMaxWidth().padding(
-                                                top = 10.dp,
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                            ),
-                                        ) {
-                                            TextField(
-                                                modifier = Modifier.menuAnchor().fillMaxWidth(),
-                                                state = paymentTextFieldState,
-                                                shape = MaterialTheme.shapes.medium,
-                                                readOnly = true,
-                                                lineLimits = TextFieldLineLimits.SingleLine,
-                                                leadingIcon = {
-                                                    Icon(
-                                                        Icons.Default.CreditCard,
-                                                        contentDescription = "Comment"
-                                                    )
-                                                },
-                                                trailingIcon = { DropdownTrailingIcon(expanded = paymentExpanded) },
-                                                colors = ExposedDropdownMenuDefaults.textFieldColors(
-                                                    focusedIndicatorColor = Color.Transparent,
-                                                    unfocusedIndicatorColor = Color.Transparent,
-                                                    disabledIndicatorColor = Color.Transparent,
-                                                    errorIndicatorColor = Color.Transparent,
-                                                )
-                                            )
-                                            ExposedDropdownMenu(
-                                                expanded = paymentExpanded,
-                                                onDismissRequest = { paymentExpanded = false },
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                            ) {
-                                                paymentMethods.forEach { option ->
-                                                    DropdownMenuItem(
-                                                        text = {
-                                                            Text(
-                                                                option,
-                                                                style = MaterialTheme.typography.bodyLarge
-                                                            )
-                                                        },
-                                                        onClick = {
-                                                            paymentTextFieldState.setTextAndPlaceCursorAtEnd(
-                                                                option
-                                                            )
-                                                            bucketViewModel.setPayment(option)
-                                                            paymentExpanded = false
-                                                        },
-                                                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                            bucketViewModel.setPayment(option)
+                                            paymentExpanded = false
+                                        },
+                                        options = stringArrayResource(R.array.payment_methods)
+                                    )
+                                }
+                                item {
                                     TextField(
                                         modifier = Modifier.fillMaxWidth().padding(
-                                            top = 20.dp,
+                                            top = 10.dp,
+                                            bottom = 40.dp,
                                             start = windowSizeProvider.getEdgeSpacing(),
                                             end = windowSizeProvider.getEdgeSpacing(),
                                         ),
@@ -872,51 +409,12 @@ fun BucketScreen(
                                             errorIndicatorColor = Color.Transparent,
                                         )
                                     )
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(
-                                                top = 50.dp,
-                                                bottom = 20.dp,
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing()
-                                            ).background(
-                                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                                shape = MaterialTheme.shapes.medium,
-                                            )
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth().padding(
-                                                top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
-                                                bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
-                                                start = windowSizeProvider.getEdgeSpacing(),
-                                                end = windowSizeProvider.getEdgeSpacing(),
-                                            ),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                        ) {
-                                            val price =
-                                                bucketState.dishes.sumOf { it.price.price.toDouble() * it.quantity }
-                                            Text(
-                                                text = stringResource(R.string.total_price),
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 20.sp
-                                                ),
-                                                textAlign = TextAlign.Center,
-                                            )
-                                            Text(
-                                                text = "$price руб.",
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    color = Color.White,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 20.sp
-                                                ),
-                                                textAlign = TextAlign.Center,
-                                            )
-                                        }
-                                    }
+                                }
+                                item {
+                                    TotalPrice(
+                                        windowSizeProvider = windowSizeProvider,
+                                        bucketState = bucketState,
+                                    )
                                 }
                             }
                         }
@@ -948,96 +446,224 @@ fun BucketScreen(
             }
         }
     }
-    if (showCleanBucketDialog) {
-        AlertDialog(
-            onDismissRequest = { showCleanBucketDialog = false },
-            title = {
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.app_name_ru),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.confirm_clearing_bucket),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        bucketViewModel.clearBucket()
-                        showCleanBucketDialog = false
-                    },
-                ) {
-                    Text(text = stringResource(R.string.ok_text))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showCleanBucketDialog = false }
-                ) {
-                    Text("Отменить")
-                }
-            }
-        )
-    }
-    if (showFillAllDialog) {
-        AlertDialog(
-            onDismissRequest = { showFillAllDialog = false },
-            title = {
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.app_name_ru),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.fill_all),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showFillAllDialog = false
-                    },
-                ) {
-                    Text(text = stringResource(R.string.ok_text))
-                }
-            },
-            dismissButton = {}
-        )
-    }
-    if (showBanDialog) {
-        AlertDialog(
-            onDismissRequest = { showBanDialog = false },
-            title = {
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = stringResource(R.string.app_name_ru),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.ban_error_text),
-                    textAlign = TextAlign.Center,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showBanDialog = false
+    ShowDialog(
+        bucketViewModel = bucketViewModel,
+        cleanState = {
+            dialogState = DialogState.CLEAN
+        },
+        dialogState = dialogState
+    )
+}
+
+@Composable
+fun ShowDialog(
+    dialogState: DialogState,
+    bucketViewModel: BucketViewModel,
+    cleanState: () -> Unit
+) {
+    when(dialogState) {
+        DialogState.CLEAN -> {
+            AlertDialog(
+                onDismissRequest = cleanState,
+                title = {
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.app_name_ru),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.confirm_clearing_bucket),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            bucketViewModel.clearBucket()
+                            cleanState()
+                        },
+                    ) {
+                        Text(text = stringResource(R.string.ok_text))
                     }
-                ) {
-                    Text("Ок")
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = cleanState
+                    ) {
+                        Text("Отменить")
+                    }
                 }
+            )
+        }
+        DialogState.FILL_ALL -> {
+            AlertDialog(
+                onDismissRequest = cleanState,
+                title = {
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.app_name_ru),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.fill_all),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = cleanState,
+                    ) {
+                        Text(text = stringResource(R.string.ok_text))
+                    }
+                },
+                dismissButton = {}
+            )
+        }
+        DialogState.BAN -> {
+            AlertDialog(
+                onDismissRequest = cleanState,
+                title = {
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = stringResource(R.string.app_name_ru),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+                text = {
+                    Text(
+                        text = stringResource(R.string.ban_error_text),
+                        textAlign = TextAlign.Center,
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = cleanState
+                    ) {
+                        Text("Ок")
+                    }
+                },
+                dismissButton = {}
+            )
+        }
+        DialogState.NONE -> return
+    }
+}
+
+@Composable
+fun TextFields(
+    windowSizeProvider: WindowSizeProvider,
+    name: String,
+    onNameChange: (String) -> Unit,
+    phone: String,
+    onPhoneChange: (String) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+            .padding(
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing(),
+                bottom = 4.dp,
+                top = 12.dp
+            )
+    ) {
+        TextField(
+            value = name,
+            onValueChange = onNameChange,
+            modifier = Modifier
+                .fillMaxWidth(),
+            colors = TextFieldDefaults.colors().copy(
+                cursorColor = Color(0xff1a73e9),
+                unfocusedIndicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                focusedIndicatorColor = MaterialTheme.colorScheme.primaryContainer
+            ),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = Color.White,
+            ),
+            label = {
+                Text(
+                    text = "Имя",
+                    color = Color(0xFF999999),
+                    fontWeight = FontWeight.SemiBold,
+                )
             },
-            dismissButton = {}
+            singleLine = true,
         )
+        TextField(
+            value = phone,
+            onValueChange = onPhoneChange,
+            modifier = Modifier
+                .fillMaxWidth(),
+            colors = TextFieldDefaults.colors().copy(
+                cursorColor = Color(0xff1a73e9),
+                unfocusedIndicatorColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+            ),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = Color.White,
+            ),
+            visualTransformation = PhoneVisualTransformation(
+                mask = "+XXX (XX) XXX-XX-XX",
+                maskNumber = 'X',
+            ),
+            label = {
+                Text(
+                    text = "Ваш номер телефона",
+                    color = Color(0xFF999999),
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            singleLine = true,
+        )
+    }
+}
+
+@Composable
+fun TotalPrice(
+    windowSizeProvider: WindowSizeProvider,
+    bucketState: BucketUiState,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing()
+            ).background(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.medium,
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(
+                top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
+                bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing(),
+            ),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val price =
+                bucketState.dishes.sumOf { it.price.price.toDouble() * it.quantity }
+            Text(
+                text = stringResource(R.string.total_price),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = Color.White,
+                ),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = "$price руб.",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = Color.White,
+                ),
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -1083,9 +709,9 @@ fun AddToOrderItem(
             Text(
                 text = dish.title,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(40.dp),
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = MaterialTheme.typography.bodySmall.copy(
                     color = Color.White,
-                    lineHeight = 18.sp
+                    fontWeight = FontWeight.Medium
                 ),
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -1094,7 +720,10 @@ fun AddToOrderItem(
             Text(
                 text = "${dish.sizes[0].price} руб.",
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(24.dp),
-                style = MaterialTheme.typography.titleMedium.copy(color = Color.White),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = Color.White,
+                    fontWeight = FontWeight.W700
+                ),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
@@ -1110,13 +739,12 @@ fun CartItemCard(
     onQuantityChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val textMeasurer = rememberTextMeasurer()
     Card (
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
     ) {
-        Row{
+        Row {
             SubcomposeAsyncImage (
                 model = dish.imageUrl,
                 imageLoader = imageLoader,
@@ -1139,11 +767,15 @@ fun CartItemCard(
                         modifier = Modifier.size(90.dp),
                     )
                 },
-                modifier = Modifier.padding(top = 16.dp, start = 16.dp)
+                modifier = Modifier.padding(start = 16.dp)
                     .size(90.dp).clip(MaterialTheme.shapes.medium)
             )
             Column(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                ).heightIn(min = 90.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 var text = "${dish.sizes[0].weight} г"
                 if (dish is Snack) {
@@ -1154,113 +786,28 @@ fun CartItemCard(
 
                 val annotatedString = buildAnnotatedString {
                     withStyle(
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = Color.White,
                         ).toSpanStyle()
                     ) {
                         append("${dish.title}  ")
                     }
-                    if (dish is Shawarma) {
-                        dish.extras.map {
-                            if (it.quantity > 0) {
-                                appendInlineContent(it.item.title, "[${it.item.title}]")
-                            }
-                        }
-                    }
-                    if (dish is Snack) {
-                        dish.sauces.map {
-                            if (it.quantity > 0) {
-                                appendInlineContent(it.item.title, "[${it.item.title}]")
-                            }
-                        }
-                    }
                     appendInlineContent("weight", "[weight]")
                 }
                 val inlineContent = mutableMapOf<String, InlineTextContent>()
-                if (dish is Shawarma) {
-                    dish.extras.map { item ->
-                        var text = "+ ${item.item.title} "
-                        if (item.quantity > 1) {
-                            text += " (${item.quantity}) "
-                        }
-                        val measuredText = textMeasurer.measure(
-                            text = AnnotatedString(text),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)
-                        )
-                        val textWidthSp = with(LocalDensity.current) { measuredText.size.width.toSp() }
-
-                        if (item.quantity > 0) {
-                            inlineContent.put(
-                                item.item.title, InlineTextContent(
-                                    Placeholder(
-                                        width = textWidthSp,
-                                        height = 20.sp,
-                                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                                    )
-                                ) {
-                                    Text(
-                                        text = "+ ${item.item.title} (${item.quantity}) ",
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.W500,
-                                            color = Color(0xFF999999),
-                                            fontSize = 18.sp
-                                        )
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
-                if (dish is Snack) {
-                    dish.sauces.map { item ->
-                        var text = "+ ${item.item.title} "
-                        if (item.quantity > 1) {
-                            text += " (${item.quantity}) "
-                        }
-                        val measuredText = textMeasurer.measure(
-                            text = AnnotatedString(text),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)
-                        )
-                        val textWidthSp = with(LocalDensity.current) { measuredText.size.width.toSp() }
-
-                        if (item.quantity > 0) {
-                            inlineContent.put(
-                                item.item.title, InlineTextContent(
-                                    Placeholder(
-                                        width = textWidthSp,
-                                        height = 20.sp,
-                                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                                    )
-                                ) {
-                                    Text(
-                                        text = "+ ${item.item.title} (${item.quantity}) ",
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.W500,
-                                            color = Color(0xFF999999),
-                                            fontSize = 18.sp
-                                        )
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
                 inlineContent.put(
                     "weight", InlineTextContent(
                         Placeholder(
                             width = 80.sp,
-                            height = 20.sp,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.Center
+                            height = 16.sp,
+                            placeholderVerticalAlign = PlaceholderVerticalAlign.TextBottom
                         )
                     ) {
                         Text(
                             text = text,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.W500,
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 color = Color(0xFF999999),
-                                fontSize = 18.sp
-                            )
+                            ),
                         )
                     }
                 )
@@ -1270,23 +817,37 @@ fun CartItemCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(end = 16.dp),
+                    style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Start,
                 )
-//                if (dish is Snack) {
-//                    dish.sauces.map {
-//                        appendInlineContent(it.item.title, "[${it.item.title}]")
-//                    }
-//                }
+                val extras = emptyList<ExtrasWithQuantity>().toMutableList()
+                if (dish is Shawarma) {
+                    extras += dish.extras
+                }
+                if (dish is Snack) {
+                    extras += dish.sauces
+                }
+                if (extras.isNotEmpty()) {
+                    extras.map { item ->
+                        var text = "+ ${item.item.title} "
+                        if (item.quantity > 1) {
+                            text += " (${item.quantity}) "
+                        }
 
-                Text(
-                    text = dish.description ?: "",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        color = Color(0xFF999999),
-                        lineHeight = 20.sp,
-                    ),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                        if (item.quantity > 0) {
+                            Text(
+                                text = "+ ${item.item.title} * ${item.quantity}",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 16.dp),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = Color(0xFF999999),
+                                ),
+                                textAlign = TextAlign.Start,
+                            )
+                        }
+                    }
+                }
 
                 Row(
                     modifier = Modifier
@@ -1309,10 +870,9 @@ fun CartItemCard(
                     val text = ((dish.sizes[0].price + extrasPrice) * quantity).toString().replace(".0", "")
                     Text(
                         text = "$text руб.",
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            fontSize = 19.sp
                         ),
                         fontWeight = FontWeight.Bold
                     )
@@ -1320,9 +880,499 @@ fun CartItemCard(
                         quantity = quantity,
                         onQuantityChange = onQuantityChange,
                         minValue = 0,
+                        boxSize = 30.dp,
+                        iconSize = 14.dp,
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+fun ExtrasSection(
+    windowSizeProvider: WindowSizeProvider,
+    extras: List<MenuItem>,
+    sauces: List<MenuItem>,
+    imageLoader: ImageLoader,
+    bucketViewModel: BucketViewModel,
+) {
+    Text(
+        text = stringResource(R.string.add_to_order),
+        style = MaterialTheme.typography.bodyLarge.copy(
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White
+        ),
+        modifier = Modifier.padding(
+            start = windowSizeProvider.getEdgeSpacing(),
+            bottom = 16.dp,
+            top = 8.dp,
+        )
+    )
+    LazyRow(
+        modifier = Modifier.padding(
+            bottom = 24.dp,
+        )
+    ) {
+        items(extras.size) { index ->
+            if (index == 0)
+                VerticalDivider(thickness = 16.dp)
+            AddToOrderItem(
+                dish = extras[index],
+                imageLoader = imageLoader,
+                modifier = Modifier
+                    .width(114.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium
+                    ).clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {
+                            bucketViewModel.addDish(
+                                extras[index],
+                                1,
+                                extras[index].sizes[0]
+                            )
+                        }
+                    )
+            )
+            VerticalDivider(thickness = 16.dp)
+        }
+        items(sauces.size) { index ->
+            AddToOrderItem(
+                dish = sauces[index],
+                imageLoader = imageLoader,
+                modifier = Modifier
+                    .width(114.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium
+                    ).clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {
+                            bucketViewModel.addDish(
+                                sauces[index],
+                                1,
+                                extras[index].sizes[0]
+                            )
+                        }
+                    )
+            )
+            VerticalDivider(thickness = 16.dp)
+        }
+    }
+}
+
+@Composable
+fun LocationButtons(
+    windowSizeProvider: WindowSizeProvider,
+    locationTitle: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .padding(
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing(),
+            )
+    ) {
+        Spacer(Modifier.height(48.dp))
+        Button(
+            onClick = onClick,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Text(
+                text = stringResource(R.string.only_pick_up),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = Color.White,
+                ),
+                textAlign = TextAlign.Start,
+            )
+        }
+        LocationButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onClick,
+            location = locationTitle,
+        )
+    }
+}
+
+@Composable
+fun EmptyPlaceholder(
+    windowSizeProvider: WindowSizeProvider,
+    p: PaddingValues,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(
+            bottom = p.calculateBottomPadding(),
+            start = windowSizeProvider.getEdgeSpacing(),
+            end = windowSizeProvider.getEdgeSpacing(),
+        ).fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                bottom = p.calculateBottomPadding(),
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing(),
+            ).fillMaxHeight().fillMaxWidth(.8f),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.bag),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(140.dp)
+                    .padding(bottom = 25.dp)
+            )
+            Text(
+                text = stringResource(R.string.empty_bucket_title),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.empty_bucket_description),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Normal,
+                    color = Color.White
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            Button(
+                onClick = onClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xff1a73e9),
+                    contentColor = Color.White
+                ),
+                contentPadding = PaddingValues(
+                    top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
+                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
+                    start = windowSizeProvider.getEdgeSpacing(),
+                    end = windowSizeProvider.getEdgeSpacing(),
+                ),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 20.dp,
+                    )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.open_bucket),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 20.sp
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun ActionButtons(
+    modifier: Modifier,
+    secondStep: Boolean,
+    windowSizeProvider: WindowSizeProvider,
+    onCleanClick: () -> Unit,
+    onCloseClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier.zIndex(10f)
+            .padding(
+                end = windowSizeProvider.getEdgeSpacing(),
+                top = 8.dp,
+                bottom = 8.dp,
+            ).background(Color.Black, RoundedCornerShape(100))
+            .clickable(onClick = onCloseClick),
+    ) {
+        Icon(
+            modifier = Modifier.padding(4.dp),
+            imageVector = Icons.Default.Close,
+            contentDescription = "Close",
+            tint = Color.White
+        )
+    }
+    if (!secondStep) {
+        Box(
+            modifier = modifier.zIndex(10f)
+                .padding(
+                    end = windowSizeProvider.getEdgeSpacing() + 42.dp,
+                    top = 8.dp,
+                    bottom = 8.dp,
+                ).background(Color.Black, RoundedCornerShape(100))
+                .clickable(onClick = onCleanClick),
+        ) {
+            Icon(
+                modifier = Modifier.padding(4.dp),
+                imageVector = Icons.Default.Delete,
+                contentDescription = "Clear",
+                tint = Color.White
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePicker(
+    timeExpanded: Boolean,
+    options: Array<String>,
+    windowSizeProvider: WindowSizeProvider,
+    state: TextFieldState,
+    onExpandedChange: (Boolean) -> Unit,
+    onDismissRequest: () -> Unit,
+    onItemClick: (String) -> Unit
+) {
+    Box(
+        modifier = Modifier.padding(
+            bottom = 4.dp
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = 32.dp,
+                )
+                .zIndex(10f)
+        ) {
+            Text(
+                text = "Через сколько минут заберёте?",
+                fontSize = 14.sp
+            )
+        }
+        ExposedDropdownMenuBox(
+            expanded = timeExpanded,
+            onExpandedChange = onExpandedChange,
+            modifier = Modifier.fillMaxWidth().padding(
+                top = 10.dp,
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing(),
+            ),
+        ) {
+            OutlinedTextField(
+                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                state = state,
+                shape = MaterialTheme.shapes.medium,
+                readOnly = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Timer,
+                        contentDescription = "Comment"
+                    )
+                },
+                trailingIcon = { DropdownTrailingIcon(expanded = timeExpanded) },
+                colors = ExposedDropdownMenuDefaults.textFieldColors(
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
+                )
+            )
+            ExposedDropdownMenu(
+                expanded = timeExpanded,
+                onDismissRequest = onDismissRequest,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                option,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        },
+                        onClick = {
+                            onItemClick(option)
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PayMethodPicker(
+    paymentExpanded: Boolean,
+    options: Array<String>,
+    windowSizeProvider: WindowSizeProvider,
+    state: TextFieldState,
+    onExpandedChange: (Boolean) -> Unit,
+    onDismissRequest: () -> Unit,
+    onItemClick: (String) -> Unit
+) {
+    Box(
+        modifier = Modifier.padding(
+            bottom = 4.dp
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = 32.dp,
+                )
+                .zIndex(10f)
+        ) {
+            Text(
+                text = "Выберите способ оплаты",
+                fontSize = 14.sp
+            )
+        }
+        ExposedDropdownMenuBox(
+            expanded = paymentExpanded,
+            onExpandedChange = onExpandedChange,
+            modifier = Modifier.fillMaxWidth().padding(
+                top = 10.dp,
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing(),
+            ),
+        ) {
+            TextField(
+                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                state = state,
+                shape = MaterialTheme.shapes.medium,
+                readOnly = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.CreditCard,
+                        contentDescription = "Comment"
+                    )
+                },
+                trailingIcon = { DropdownTrailingIcon(expanded = paymentExpanded) },
+                colors = ExposedDropdownMenuDefaults.textFieldColors(
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
+                )
+            )
+            ExposedDropdownMenu(
+                expanded = paymentExpanded,
+                onDismissRequest = onDismissRequest,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                option,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        },
+                        onClick = {
+                            onItemClick(option)
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BottomBar(
+    secondStep: Boolean,
+    bucketViewModel: BucketViewModel,
+    windowSizeProvider: WindowSizeProvider,
+    onClick: () -> Unit,
+) {
+    val bucketState by bucketViewModel.bucket.collectAsState()
+    val makeOrderState by bucketViewModel.makeOrderStatus.collectAsState()
+
+    if (bucketState.dishes.isNotEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxWidth()
+                .background(color = if (makeOrderState is FirebaseResponse.Loading)
+                    Color.Black.copy(alpha = 0.7f)
+                else
+                    Color.Transparent
+                )
+        ) {
+            Button(
+                onClick = onClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xff1a73e9),
+                    contentColor = Color.White
+                ),
+                contentPadding = PaddingValues(
+                    top = ButtonDefaults.ContentPadding.calculateTopPadding() + 5.dp,
+                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding() + 5.dp,
+                    start = windowSizeProvider.getEdgeSpacing(),
+                    end = windowSizeProvider.getEdgeSpacing(),
+                ),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 16.dp,
+                        bottom = 20.dp,
+                        start = windowSizeProvider.getEdgeSpacing(),
+                        end = windowSizeProvider.getEdgeSpacing()
+                    )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (!secondStep)
+                            stringResource(R.string.continue_text_order)
+                        else
+                            stringResource(R.string.finish_order),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = Color.White,
+                        ),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier.matchParentSize()
+                    .background(color = if (makeOrderState is FirebaseResponse.Loading)
+                        Color.Black.copy(alpha = 0.7f)
+                    else
+                        Color.Transparent
+                    )
+            ) {}
+        }
+    }
+}
+
+enum class DialogState {
+    CLEAN,
+    FILL_ALL,
+    BAN,
+    NONE,
 }

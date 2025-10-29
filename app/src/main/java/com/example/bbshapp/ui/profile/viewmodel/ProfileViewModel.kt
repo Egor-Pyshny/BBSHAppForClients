@@ -33,6 +33,16 @@ class ProfileViewModel@Inject constructor(
     )
     val updateUser: StateFlow<FirebaseResponse<Unit>> = _updateUser
 
+    fun cleanUpdateRequest() {
+        _updateUser.update {
+            FirebaseResponse.Loading
+        }
+    }
+
+    private val _updateUserFavourites = MutableStateFlow<FirebaseResponse<Unit>>(
+        FirebaseResponse.Loading
+    )
+
     fun getUser(id: String) = baseRequest(
         _getUser
     ) {
@@ -71,5 +81,11 @@ class ProfileViewModel@Inject constructor(
         _updateUser
     ) {
         userRepository.updateUserInfo(id, name, surname)
+    }
+
+    fun updateProfileFavourites(id: String, list: List<String>) = baseRequest(
+        _updateUserFavourites
+    ) {
+        userRepository.updateUserFavourite(id, list)
     }
 }

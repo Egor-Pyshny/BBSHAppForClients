@@ -131,7 +131,6 @@ fun ProfileEditScreen(
                 is FirebaseResponse.Failure -> {
 
                 }
-
                 is FirebaseResponse.Success -> {
                     val data = (userState as FirebaseResponse.Success<User?>).data
                     LazyColumn(
@@ -229,8 +228,6 @@ fun ProfileEditScreen(
                                         text = stringResource(R.string.save),
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             color = Color.White,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 20.sp
                                         ),
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth(),
@@ -269,7 +266,6 @@ fun ProfileEditScreen(
                         )
                     }
                 }
-
                 is FirebaseResponse.Loading -> {
 
                 }
@@ -283,6 +279,7 @@ fun ProfileEditScreen(
 
             }
             is FirebaseResponse.Success -> {
+                profileViewModel.cleanUpdateRequest()
                 sheetStateViewModel.setSheet(SheetType.None)
             }
         }

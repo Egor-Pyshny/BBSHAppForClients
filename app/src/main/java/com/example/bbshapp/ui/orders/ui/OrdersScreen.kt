@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -102,61 +103,53 @@ fun OrdersScreen(
         onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
         sheetState = ordersModalSheetState,
         sheetGesturesEnabled = false,
-        dragHandle = {
-            Box(
-                modifier = Modifier.fillMaxWidth().background(
-                        color = if (orders is FirebaseResponse.Loading || orders == null)
-                            Color.Black.copy(alpha = 0.1f)
-                        else
-                            Color.Transparent,
-                    )
-            ) {
-                if (!(orders is FirebaseResponse.Loading || orders == null)) {
-                    Box(
-                        modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
-                            .padding(
-                                end = windowSizeProvider.getEdgeSpacing(),
-                                top = 8.dp,
-                                bottom = 8.dp,
-                            ).background(
-                                color = Color.Black,
-                                shape = RoundedCornerShape(100)
-                            )
-                            .clickable {
-                                sheetStateViewModel.setSheet(SheetType.None)
-                            },
-                    ) {
-                        Icon(
-                            modifier = Modifier.padding(4.dp),
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = Color.White
-                        )
-                    }
-                }
-            }
-        },
+        dragHandle = {},
+        modifier = Modifier.padding(windowSizeProvider.getPaddings()),
         containerColor = MaterialTheme.colorScheme.surface,
-        scrimColor = Color.Black.copy(alpha = 0.5f),
+        scrimColor = Color.Black.copy(alpha = 0.93f),
     ) {
         when (orders) {
             is FirebaseResponse.Failure -> {}
             is FirebaseResponse.Success -> {
                 val data = (orders as FirebaseResponse.Success<List<Order>>).data
                 Scaffold(
-                    modifier = modifier.fillMaxHeight(.9f),
+                    modifier = modifier.fillMaxHeight(.95f),
                 ) { p ->
                     Box(modifier = modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
+                                .padding(
+                                    end = windowSizeProvider.getEdgeSpacing(),
+                                    top = 8.dp,
+                                    bottom = 8.dp,
+                                ).background(
+                                    color = Color.Black,
+                                    shape = RoundedCornerShape(100)
+                                )
+                                .clickable {
+                                    sheetStateViewModel.setSheet(SheetType.None)
+                                },
+                        ) {
+                            Icon(
+                                modifier = Modifier.padding(4.dp).size(20.dp),
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = Color.White
+                            )
+                        }
                         if (data.isNotEmpty()) {
                             LazyColumn (
                                 modifier = Modifier.padding(
                                     bottom = p.calculateBottomPadding(),
                                     start = windowSizeProvider.getEdgeSpacing(),
-                                    end = windowSizeProvider.getEdgeSpacing(),
+                                    end = windowSizeProvider.getEdgeSpacing()
                                 ).fillMaxSize(),
                                 verticalArrangement = Arrangement.Top,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
+                                item {
+                                    Spacer(Modifier.height(44.dp))
+                                }
                                 items(data.size) { index ->
                                     OrderCard(
                                         order = data[index],
@@ -166,6 +159,7 @@ fun OrdersScreen(
                                                 it
                                             }
                                             bucketViewModel.setDishes(dishes)
+
                                             sheetStateViewModel.setSheet(SheetType.Bucket)
                                         }
                                     )
@@ -237,14 +231,19 @@ fun OrderCard(
             shape = MaterialTheme.shapes.medium
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
 
             Row (
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = millisToDateTime(order.updatedTime),
+                    style = MaterialTheme.typography.labelMedium
                 )
                 StatusBar(order.status)
             }
@@ -254,21 +253,17 @@ fun OrderCard(
             Text(
                 text = "Заказ №${order.orderNumber}",
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.bodyMedium
             )
             Text(
                 text = "Самовывоз",
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Normal
-                )
+                style = MaterialTheme.typography.bodyMedium
             )
             Text(
                 text = order.locationName,
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Normal
-                )
+                style = MaterialTheme.typography.bodyMedium
             )
 
             Spacer(Modifier.height(2.dp))
@@ -299,22 +294,20 @@ fun OrderCard(
                     Text(
                         text = "${index + 1}. ",
                         color = Color.White,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Normal
-                        )
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                    Column {
+                    Column (
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = "$name, ${weight} г",
                             color = Color.White,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Normal
-                            )
+                            style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
                             text = "$price руб. × $quantity шт.",
                             color = Color.White,
-                            fontSize = 14.sp
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     }
                 }
@@ -329,27 +322,22 @@ fun OrderCard(
                             Text(
                                 text = "+ ",
                                 color = Color.White,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Normal
-                                ),
+                                style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(top = 3.dp)
                             )
-                            Column {
+                            Column (
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     text = "$extraName, ${extraWeight} г",
                                     color = Color.White,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Normal
-                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(top = 4.dp)
                                 )
                                 Text(
                                     text = "$extraPrice руб. × $extraQty шт.",
                                     color = Color.White,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Normal,
-                                        fontSize = 14.sp
-                                    )
+                                    style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                         }
@@ -371,30 +359,26 @@ fun OrderCard(
 
             Text(
                 text = "Форма оплаты: ${order.payment}",
-                color = Color.White
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium
             )
             Text(
                 text = "Итого: ${total.toInt()} руб.",
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Normal
-                )
+                style = MaterialTheme.typography.bodyMedium
             )
 
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Повторить заказ",
-                color = Color(0xFFab4848),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.W500
-                ),
+                color = Color(0xFFbe4848),
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {onRepeatClick(order)}
                 )
             )
-            Spacer(Modifier.height(4.dp))
         }
     }
     Spacer(Modifier.height(16.dp))
@@ -424,11 +408,11 @@ fun StatusBar(
                 color = color,
                 shape = MaterialTheme.shapes.extraSmall
             )
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Text(
             text = text,
-            fontSize = 13.sp
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }

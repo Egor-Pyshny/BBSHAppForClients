@@ -179,10 +179,10 @@ fun MainNavGraph(
                 viewModel = menuViewModel,
                 imageLoader = imageLoader,
                 navController = navController,
-                modifier = Modifier.fillMaxSize(),
                 bucketViewModel = bucketViewModel,
                 sheetStateViewModel = sheetStateViewModel,
                 carouselViewModel = carouselViewModel,
+                profileViewModel = profileViewModel,
             )
         }
     }
@@ -239,8 +239,6 @@ fun MainNavGraph(
             MessagesScreen(
                 sheetStateViewModel = sheetStateViewModel,
                 messagesModalSheetState = messagesModalSheetState,
-                authSheetViewModel = bottomSheetViewModel,
-                profileViewModel = profileViewModel,
                 messagesViewModel = messagesViewModel,
             )
         }

@@ -18,5 +18,5 @@ class ApplicationState @Inject constructor() {
 }
 
 data class State (
-    var pickedLocation: Location = Location()
+    var pickedLocation: Location = Location(),
 )

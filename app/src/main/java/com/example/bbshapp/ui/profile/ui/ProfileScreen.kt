@@ -95,19 +95,17 @@ fun ProfileScreen(
                     Text(
                         text = "${data!!.name ?: "Имя"} ${data.surname ?: "Фамилия"}",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = Color.White
                         ),
                         modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                         textAlign = TextAlign.Center
                     )
                     Text(
                         text = "+${data.phone.take(3)} (${data.phone.drop(3).take(2)}) ${data.phone.drop(5).take(3)}-${data.phone.drop(8).take(2)}-${data.phone.drop(10)}",
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium ,
-                            color = Color.White,
-                            fontSize = 18.sp,
+                            color = Color.White
                         ),
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         textAlign = TextAlign.Center,

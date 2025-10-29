@@ -110,6 +110,9 @@ fun FilledQuantitySelector(
     onQuantityChange: (Int) -> Unit,
     minValue: Int = 1,
     maxValue: Int = 99,
+    boxSize: Dp = 35.dp,
+    iconSize: Dp = 18.dp,
+    fontSize: TextUnit = 18.sp,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -121,7 +124,7 @@ fun FilledQuantitySelector(
     ) {
         Box(
             modifier = Modifier
-                .size(27.dp)
+                .size(boxSize)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(
                     indication = null,
@@ -137,7 +140,7 @@ fun FilledQuantitySelector(
                 painter = painterResource(R.drawable.minus),
                 contentDescription = "Add",
                 tint = Color.White,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
 
@@ -146,7 +149,7 @@ fun FilledQuantitySelector(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
-                fontSize = 14.sp
+                fontSize = fontSize
             ),
             modifier = Modifier.width(25.dp),
             textAlign = TextAlign.Center
@@ -154,7 +157,7 @@ fun FilledQuantitySelector(
 
         Box(
             modifier = Modifier
-                .size(27.dp)
+                .size(boxSize)
                 .clip(MaterialTheme.shapes.small)
                 .clickable(
                     indication = null,
@@ -170,7 +173,7 @@ fun FilledQuantitySelector(
                 painter = painterResource(R.drawable.plus),
                 contentDescription = "Add",
                 tint = Color.White,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
     }

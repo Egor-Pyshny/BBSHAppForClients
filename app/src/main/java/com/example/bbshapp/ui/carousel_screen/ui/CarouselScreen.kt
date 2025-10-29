@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,6 +117,7 @@ fun CarouselScreen(
         BroadcastEntryPoint::class.java
     )
     val windowSizeProvider = entryPoint.windowSizeProvider()
+    val paddings = windowSizeProvider.getPaddings()
     val appState = entryPoint.appState()
     val menuRequest by menuViewModel.menu.collectAsState()
     val carouselState by carouselViewModel.uiState.collectAsState()
@@ -156,16 +159,26 @@ fun CarouselScreen(
             intervals += Interval(start, start + menu.extras.size)
             val (item, _) = getMenuItem(menu, carouselState.index, intervals)
             val allItems = menu.shawarmas + menu.snacks + menu.extras + menu.sauces
+
+            val listState = rememberLazyListState()
+            val isListAtTop by remember {
+                derivedStateOf {
+                    listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                }
+            }
+
             ModalBottomSheet(
                 onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
                 sheetState = sheetState,
                 shape = MaterialTheme.shapes.large,
-                sheetGesturesEnabled = true,
+                sheetGesturesEnabled = isListAtTop,
                 modifier = Modifier.padding(
                     start = 12.dp,
                     end = 12.dp,
-                    bottom = 40.dp
+                    bottom = paddings.calculateBottomPadding() ,
+                    top = paddings.calculateTopPadding(),
                 ),
+                contentWindowInsets = { WindowInsets(0.dp, 0.dp, 0.dp, 8.dp) },
                 dragHandle = {},
                 containerColor = MaterialTheme.colorScheme.surface,
                 scrimColor = Color.Black.copy(alpha = 0.95f),
@@ -217,9 +230,8 @@ fun CarouselScreen(
                                         onQuantityChange = {
                                             carouselViewModel.setQuantity(item.id, it)
                                         },
-                                        boxSize = 46.dp,
-                                        iconSize = 24.dp,
-                                        fontSize = 24.sp,
+                                        boxSize = 40.dp,
+                                        iconSize = 20.dp,
                                         textWidth = 40.dp,
                                     )
                                     Button(
@@ -302,7 +314,7 @@ fun CarouselScreen(
                                         shape = MaterialTheme.shapes.medium,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(50.dp)
+                                            .height(40.dp)
                                             .padding(start = 16.dp)
                                     ) {
                                         Row(
@@ -313,8 +325,6 @@ fun CarouselScreen(
                                                 text = "$totalPrice руб.",
                                                 style = MaterialTheme.typography.titleMedium.copy(
                                                     color = Color.White,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    fontSize = 24.sp
                                                 ),
                                                 textAlign = TextAlign.Center,
                                             )
@@ -340,6 +350,7 @@ fun CarouselScreen(
                         items(allItems.size) {
                             val item = allItems[it]
                             LazyColumn(
+                                state = listState,
                                 modifier = Modifier.width(
                                     windowSizeProvider.getScreenDimensions().screenWidth - 24.dp
                                 ),
@@ -424,8 +435,8 @@ fun CarouselScreen(
                                     Text(
                                         text = buildAnnotatedString {
                                             withStyle(
-                                                style = MaterialTheme.typography.titleLarge.copy(
-                                                    fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodyLarge.copy(
+                                                    fontWeight = FontWeight.Medium,
                                                     color = Color.White
                                                 ).toSpanStyle()
                                             ) {
@@ -437,7 +448,7 @@ fun CarouselScreen(
                                             .padding(
                                                 start = windowSizeProvider.getEdgeSpacing(),
                                                 end = windowSizeProvider.getEdgeSpacing(),
-                                                top = 24.dp,
+                                                top = 8.dp,
                                                 bottom = 4.dp
                                             ),
                                         textAlign = TextAlign.Start,
@@ -449,7 +460,7 @@ fun CarouselScreen(
                                                     horizontal = windowSizeProvider.getEdgeSpacing()
                                                 ),
                                             text = item.description!!,
-                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                            style = MaterialTheme.typography.bodySmall.copy(
                                                 color = Color(0xFF999999),
                                                 lineHeight = 20.sp,
                                             ),
@@ -468,7 +479,7 @@ fun CarouselScreen(
                                                 .padding(
                                                     start = windowSizeProvider.getEdgeSpacing(),
                                                     end = windowSizeProvider.getEdgeSpacing(),
-                                                    top = 20.dp
+                                                    top = 16.dp
                                                 )
                                                 .fillMaxWidth(),
                                             shape = MaterialTheme.shapes.medium,
@@ -505,14 +516,14 @@ fun CarouselScreen(
                                     if (item is Shawarma) {
                                         Text(
                                             text = stringResource(R.string.extras),
-                                            style = MaterialTheme.typography.titleLarge.copy(
+                                            style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = Color.White
                                             ),
                                             modifier = Modifier.padding(
                                                 start = windowSizeProvider.getEdgeSpacing() * 2,
-                                                top = 20.dp,
-                                                bottom = 16.dp,
+                                                top = 12.dp,
+                                                bottom = 8.dp,
                                             )
                                         )
                                         Column(
@@ -547,8 +558,8 @@ fun CarouselScreen(
                                             ),
                                             modifier = Modifier.padding(
                                                 start = windowSizeProvider.getEdgeSpacing() * 2,
-                                                top = 20.dp,
-                                                bottom = 16.dp,
+                                                top = 12.dp,
+                                                bottom = 8.dp,
                                             )
                                         )
                                         Column(
@@ -629,20 +640,21 @@ fun PriceItem(
     ) {
         Text(
             text = "${price.price} руб.",
-            style = MaterialTheme.typography.titleMedium.copy(
+            style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
-                fontSize = 16.sp
+                color = Color.White
             ),
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp)
         )
         Text(
             text = text,
-            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = 4.dp)
+            modifier = Modifier.padding(bottom = 4.dp),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.SemiBold,
+            ),
         )
     }
 }
@@ -707,7 +719,7 @@ fun CartItemCard(
                     "price" to InlineTextContent(
                         Placeholder(
                             width = 80.sp,
-                            height = 20.sp,
+                            height = 16.sp,
                             placeholderVerticalAlign = PlaceholderVerticalAlign.Center
                         )
                     ) {
@@ -715,8 +727,7 @@ fun CartItemCard(
                             text = priceTag,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.W500,
-                                color = Color(0xFF999999),
-                                fontSize = 15.sp
+                                color = Color(0xFF999999)
                             )
                         )
                     }
@@ -728,7 +739,10 @@ fun CartItemCard(
                         text = annotatedString,
                         inlineContent = inlineContent,
                         modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.titleMedium.copy(color = Color.White),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium
+                        ),
                         overflow = TextOverflow.Clip,
                     )
                 }
@@ -739,7 +753,7 @@ fun CartItemCard(
                 ) {
                     if (quantity == 0) {
                         Box(
-                            modifier = Modifier.size(27.dp)
+                            modifier = Modifier.size(30.dp)
                                 .background(
                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                     shape = MaterialTheme.shapes.small
@@ -756,6 +770,9 @@ fun CartItemCard(
                             quantity = quantity,
                             onQuantityChange = onQuantityChange,
                             minValue = 0,
+                            boxSize = 30.dp,
+                            iconSize = 14.dp,
+                            fontSize = 16.sp
                         )
                     }
                 }

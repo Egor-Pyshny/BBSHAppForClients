@@ -9,7 +9,7 @@
     <string name="continue_text_order">Далее </string>
     <string name="finish_order">Завершить оформление </string>
     <string name="total_price">Итого </string>
-    <string name="open_bucket">Перейти в корзину</string>
+    <string name="open_bucket">Перейти в меню</string>
     <string name="resend_sms">Выслать код повторно  </string>
     <string name="change_phone">Изменить номер телефона  </string>
     <string name="wrong_phone">Неверно указан номер телефона</string>
@@ -45,7 +45,6 @@
         <item>Закуски</item>
         <item>Соусы</item>
         <item>Добавки</item>
-        <item>Напитки</item>
     </string-array>
     <string-array name="left_items">
         <item>Профиль</item>

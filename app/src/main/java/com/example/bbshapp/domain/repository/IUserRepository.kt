@@ -10,4 +10,5 @@ interface IUserRepository {
     fun signIn(phone: String, id: String): Flow<FirebaseResponse<User>>
     fun getUser(phone: String): Flow<FirebaseResponse<User?>>
     fun updateUserInfo(id: String, name: String, surname: String): Flow<FirebaseResponse<Unit>>
+    fun updateUserFavourite(id: String, list: List<String>): Flow<FirebaseResponse<Unit>>
 }

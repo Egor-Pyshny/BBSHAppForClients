@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -57,8 +59,6 @@ import java.util.Date
 fun MessagesScreen(
     sheetStateViewModel: SheetStateViewModel,
     messagesModalSheetState: SheetState,
-    authSheetViewModel: AuthSheetViewModel,
-    profileViewModel: ProfileViewModel,
     messagesViewModel: MessageViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -84,45 +84,13 @@ fun MessagesScreen(
             bottomEnd = CornerSize(0),
             bottomStart = CornerSize(0),
         ),
+        modifier = Modifier.padding(windowSizeProvider.getPaddings()),
         onDismissRequest = { sheetStateViewModel.setSheet(SheetType.None) },
         sheetState = messagesModalSheetState,
         sheetGesturesEnabled = false,
-        dragHandle = {
-            Box(
-                modifier = Modifier.fillMaxWidth().background(
-                    color = if (messages is FirebaseResponse.Loading || messages == null)
-                        Color.Black.copy(alpha = 0.1f)
-                    else
-                        Color.Transparent,
-                )
-            ) {
-                if (!(messages is FirebaseResponse.Loading || messages == null)) {
-                    Box(
-                        modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
-                            .padding(
-                                end = windowSizeProvider.getEdgeSpacing(),
-                                top = 8.dp,
-                                bottom = 8.dp,
-                            ).background(
-                                color = Color.Black,
-                                shape = RoundedCornerShape(100)
-                            )
-                            .clickable {
-                                sheetStateViewModel.setSheet(SheetType.None)
-                            },
-                    ) {
-                        Icon(
-                            modifier = Modifier.padding(4.dp),
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
-                            tint = Color.White
-                        )
-                    }
-                }
-            }
-        },
+        dragHandle = {},
         containerColor = MaterialTheme.colorScheme.surface,
-        scrimColor = Color.Black.copy(alpha = 0.5f),
+        scrimColor = Color.Black.copy(alpha = 0.93f),
     ) {
         when (messages) {
             is FirebaseResponse.Failure -> {}
@@ -130,9 +98,30 @@ fun MessagesScreen(
             is FirebaseResponse.Success -> {
                 val data = (messages as FirebaseResponse.Success<List<Message>>).data
                 Scaffold(
-                    modifier = modifier.fillMaxHeight(.9f),
+                    modifier = modifier.fillMaxHeight(.95f),
                 ) { p ->
                     Box(modifier = modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier.align(Alignment.TopEnd).zIndex(10f)
+                                .padding(
+                                    end = windowSizeProvider.getEdgeSpacing(),
+                                    top = 8.dp,
+                                    bottom = 8.dp,
+                                ).background(
+                                    color = Color.Black,
+                                    shape = RoundedCornerShape(100)
+                                )
+                                .clickable {
+                                    sheetStateViewModel.setSheet(SheetType.None)
+                                },
+                        ) {
+                            Icon(
+                                modifier = Modifier.padding(4.dp).size(20.dp),
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = Color.White
+                            )
+                        }
                         if (data.isNotEmpty()) {
                             LazyColumn (
                                 modifier = Modifier.padding(
@@ -143,6 +132,9 @@ fun MessagesScreen(
                                 verticalArrangement = Arrangement.Top,
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
+                                item {
+                                    Spacer(Modifier.height(44.dp))
+                                }
                                 items(data.size) { index ->
                                     MessageCard(
                                         message = data[index]
@@ -199,20 +191,21 @@ fun MessageCard(
                     .withZone(ZoneId.systemDefault())
                 Text(
                     text = formatter.format(instant),
+                    style = MaterialTheme.typography.labelMedium,
                 )
             }
             Text(
                 text = message.title,
                 color = Color.White,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold
+                )
             )
             if (message.body.isNotEmpty()) {
                 Text(
                     text = message.body,
                     color = Color.White,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Normal
-                    )
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }

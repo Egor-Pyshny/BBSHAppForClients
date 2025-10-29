@@ -71,14 +71,17 @@ import com.example.bbshapp.domain.models.MenuItem
 import com.example.bbshapp.domain.models.Shawarma
 import com.example.bbshapp.domain.models.Snack
 import com.example.bbshapp.domain.models.Tags
+import com.example.bbshapp.domain.models.User
 import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.bucket.viewmodel.BucketViewModel
 import com.example.bbshapp.ui.carousel_screen.viewmodel.CarouselViewModel
 import com.example.bbshapp.ui.components.AnimatedHeartButton
 import com.example.bbshapp.ui.components.HeartButtonState
 import com.example.bbshapp.ui.main.viewmodel.MainScreenViewModel
+import com.example.bbshapp.ui.profile.viewmodel.ProfileViewModel
 import com.example.bbshapp.ui.sheetState.domain.SheetType
 import com.example.bbshapp.ui.sheetState.viewModel.SheetStateViewModel
+import com.example.bbshapp.ui.utils.RequestState
 import com.example.bbshapp.utils.FirebaseResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,6 +92,7 @@ import kotlinx.coroutines.launch
 fun MenuScreen(
     viewModel: MainScreenViewModel,
     bucketViewModel: BucketViewModel,
+    profileViewModel: ProfileViewModel,
     sheetStateViewModel: SheetStateViewModel,
     carouselViewModel: CarouselViewModel,
     imageLoader: ImageLoader,
@@ -102,7 +106,10 @@ fun MenuScreen(
     val windowSizeProvider = entryPoint.windowSizeProvider()
     val appState = entryPoint.appState()
     val coroutineScope = rememberCoroutineScope()
+
     val menuRequest by viewModel.menu.collectAsState()
+    val profileRequest by profileViewModel.getUser.collectAsState()
+
     val listState = rememberLazyListState()
     val menuItems = stringArrayResource(R.array.nav_buttons)
     val sectionStartIndexes: MutableList<Int> = mutableListOf()
@@ -125,8 +132,12 @@ fun MenuScreen(
             it.sizes[0],
         )
     }
-    when (menuRequest) {
-        is FirebaseResponse.Loading -> {
+    val state = getRequestState(
+        menuRequest = menuRequest,
+        profileRequest = profileRequest,
+    )
+    when (state) {
+        RequestState.PENDING -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -134,9 +145,12 @@ fun MenuScreen(
                 CircularProgressIndicator()
             }
         }
-        is FirebaseResponse.Success -> {
+        RequestState.READY -> {
             val _menu = (menuRequest as FirebaseResponse.Success<Menu>).data
             val menu = _menu.filter(location = appState.getState().pickedLocation)
+
+            val user = (profileRequest as FirebaseResponse.Success<User?>).data
+
             sectionStartIndexes += 0
             sectionStartIndexes += sectionStartIndexes.last() + menu.shawarmas.size + 3
             sectionStartIndexes += sectionStartIndexes.last() + menu.snacks.size + 1
@@ -149,10 +163,9 @@ fun MenuScreen(
                     LocationButton(
                         modifier =  Modifier.fillMaxWidth()
                             .padding(
-                                top = if(windowSizeProvider.isMediumHeight) 0.dp else 5.dp,
                                 start = windowSizeProvider.getEdgeSpacing(),
                                 end = windowSizeProvider.getEdgeSpacing(),
-                                bottom = if(windowSizeProvider.isMediumHeight) 5.dp else 10.dp,
+                                bottom = 5.dp,
                             ),
                         onClick = {
                             navController.navigate(GraphRoutes.PickLocation.route)
@@ -200,10 +213,9 @@ fun MenuScreen(
                             ) {
                                 Text(
                                     text = menuItems[index],
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = MaterialTheme.typography.bodyLarge.copy(
                                         color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
+                                        fontWeight = FontWeight.Medium
                                     ),
                                 )
                             }
@@ -216,17 +228,15 @@ fun MenuScreen(
                         }
                     }
                     HorizontalDivider(
-                        thickness = if(windowSizeProvider.isMediumHeight) 5.dp else 10.dp,
+                        thickness = 10.dp,
                         color = MaterialTheme.colorScheme.primaryContainer
                     )
                 }
-                item {
-                    HorizontalDivider(thickness = 6.dp, color = MaterialTheme.colorScheme.primaryContainer)
-                }
                 items(menu.shawarmas.size) { index ->
+                    val item = menu.shawarmas[index]
                     MenuItemCard(
-                        menuItem = menu.shawarmas[index],
-                        isFavourite = true,
+                        menuItem = item,
+                        isFavourite = user?.favourites?.contains(item.id) == true,
                         modifier = Modifier.fillMaxWidth()
                             .padding(
                                 bottom = 12.dp,
@@ -238,14 +248,24 @@ fun MenuScreen(
                             carouselViewModel.setSelectedIndex(index)
                             sheetStateViewModel.setSheet(SheetType.MenuCarousel)
                         },
-                        onHeartClick = {},
+                        onHeartClick = { isFavourite, id ->
+                            if (user != null) {
+                                val list = user.favourites.toMutableList()
+                                if (!isFavourite) {
+                                    list += id
+                                } else {
+                                    list -= id
+                                }
+                                profileViewModel.updateProfileFavourites(user.id, list)
+                            }
+                        },
                         onAddClick = {onAddClick(menu.shawarmas[index])},
                     )
                 }
                 item {
                     Text(
                         text = stringResource(R.string.snacks),
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         ),
@@ -273,14 +293,16 @@ fun MenuScreen(
                             )
                             sheetStateViewModel.setSheet(SheetType.MenuCarousel)
                         },
-                        onHeartClick = {},
+                        onHeartClick = { isFavourite, id ->
+
+                        },
                         onAddClick = {onAddClick(menu.snacks[index])},
                     )
                 }
                 item {
                     Text(
                         text = stringResource(R.string.sauces),
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         ),
@@ -309,14 +331,16 @@ fun MenuScreen(
                             )
                             sheetStateViewModel.setSheet(SheetType.MenuCarousel)
                         },
-                        onHeartClick = {},
+                        onHeartClick = { isFavourite, id ->
+
+                        },
                         onAddClick = {onAddClick(menu.sauces[index])},
                     )
                 }
                 item {
                     Text(
                         text = stringResource(R.string.extras),
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         ),
@@ -345,17 +369,38 @@ fun MenuScreen(
                             )
                             sheetStateViewModel.setSheet(SheetType.MenuCarousel)
                         },
-                        onHeartClick = {},
+                        onHeartClick = { isFavourite, id ->
+
+                        },
                         onAddClick = {onAddClick(menu.extras[index])},
                     )
                 }
             }
         }
-        is FirebaseResponse.Failure -> {
+        RequestState.ERROR -> {
 
         }
         else -> {}
     }
+}
+
+fun getRequestState(
+    menuRequest: FirebaseResponse<Menu>,
+    profileRequest: FirebaseResponse<User?>
+): RequestState {
+    if (menuRequest is FirebaseResponse.Loading ||
+        profileRequest is FirebaseResponse.Loading) {
+        return RequestState.PENDING
+    }
+    if (menuRequest is FirebaseResponse.Failure ||
+        profileRequest is FirebaseResponse.Failure) {
+        return RequestState.ERROR
+    }
+    if (menuRequest is FirebaseResponse.Success &&
+        profileRequest is FirebaseResponse.Success) {
+        return RequestState.READY
+    }
+    return RequestState.PENDING
 }
 
 
@@ -367,7 +412,7 @@ fun MenuItemCard(
     isFavourite: Boolean,
     onClick: () -> Unit,
     onAddClick: () -> Unit,
-    onHeartClick: () -> Unit,
+    onHeartClick: (isFavourite: Boolean, id: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val btnState = remember { mutableStateOf(
@@ -438,7 +483,9 @@ fun MenuItemCard(
                         ) {
                             AnimatedHeartButton(
                                 buttonState = btnState,
-                                onToggle = onHeartClick,
+                                onToggle = {
+                                    onHeartClick(isFavourite, menuItem.id)
+                                },
                             )
                         }
                     }
@@ -463,8 +510,8 @@ fun MenuItemCard(
                     val priceTag = text
                     val annotatedString = buildAnnotatedString {
                         withStyle(
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.Medium,
                                 color = Color.White
                             ).toSpanStyle()
                         ) {
@@ -476,16 +523,15 @@ fun MenuItemCard(
                         "price" to InlineTextContent(
                             Placeholder(
                                 width = 80.sp,
-                                height = 20.sp,
+                                height = 15.sp,
                                 placeholderVerticalAlign = PlaceholderVerticalAlign.Center
                             )
                         ) {
                             Text(
                                 text = priceTag,
-                                style = MaterialTheme.typography.titleMedium.copy(
+                                style = MaterialTheme.typography.bodySmall.copy(
                                     fontWeight = FontWeight.W500,
-                                    color = Color(0xFF999999),
-                                    fontSize = 18.sp
+                                    color = Color(0xFF999999)
                                 )
                             )
                         }
@@ -508,7 +554,7 @@ fun MenuItemCard(
                                 end = 16.dp,
                             ),
                         text = menuItem.description!!,
-                        style = MaterialTheme.typography.bodyLarge.copy(
+                        style = MaterialTheme.typography.bodySmall.copy(
                             color = Color(0xFF999999),
                             lineHeight = 20.sp,
                         ),
@@ -518,7 +564,7 @@ fun MenuItemCard(
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .padding(
-                            top = 15.dp,
+                            top = 8.dp,
                             start = 16.dp,
                             end = 16.dp,
                             bottom = 16.dp,
@@ -534,15 +580,15 @@ fun MenuItemCard(
                         }
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Medium,
                             color = Color.White
                         ),
                         textAlign = TextAlign.Start,
                     )
                     Box(
                         modifier = Modifier
-                            .size(50.dp)
+                            .size(35.dp)
                             .clip(MaterialTheme.shapes.small)
                             .background(Color.Black)
                             .clickable(
@@ -554,7 +600,7 @@ fun MenuItemCard(
                             painter = painterResource(R.drawable.plus),
                             contentDescription = "Add",
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
@@ -584,9 +630,8 @@ fun TagsRow(
             ) {
                 Text(
                     text = stringResource(R.string.new_tag),
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
                     ),
                     textAlign = TextAlign.Start,
                     modifier = Modifier.padding(horizontal = 10.dp)
@@ -605,9 +650,8 @@ fun TagsRow(
             ) {
                 Text(
                     text = stringResource(R.string.top_tag),
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
                     ),
                     textAlign = TextAlign.Start,
                     modifier = Modifier.padding(horizontal = 10.dp)
@@ -628,9 +672,8 @@ fun TagsRow(
             ) {
                 Text(
                     text = stringResource(R.string.spicy_tag),
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
                     ),
                     textAlign = TextAlign.Start,
                     modifier = Modifier.padding(horizontal = 10.dp)
@@ -652,19 +695,19 @@ fun LocationButton(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
         ),
         shape = MaterialTheme.shapes.medium,
-        modifier = modifier.fillMaxWidth().padding(top = 5.dp)
+        modifier = modifier.fillMaxWidth()
     ) {
         Icon(
             painter = painterResource(R.drawable.pin),
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.height(
-                MaterialTheme.typography.titleMedium.fontSize.value.dp + 3.dp
+                MaterialTheme.typography.titleMedium.fontSize.value.dp
             ).padding(end = 3.dp)
         )
         Text(
             text = location,
-            style = MaterialTheme.typography.titleMedium.copy(
+            style = MaterialTheme.typography.bodyMedium.copy(
                 color = Color.White,
             ),
             textAlign = TextAlign.Start,

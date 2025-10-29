@@ -431,8 +431,7 @@ fun LocationPickerScreen(
                                 text = stringResource(R.string.where_pick),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp
+                                    fontWeight = FontWeight.ExtraBold
                                 ),
                                 modifier = Modifier.padding(top = 15.dp)
                             )
@@ -477,7 +476,7 @@ fun LocationPickerScreen(
                                                         viewModel.setSelectedLocation(places[location])
                                                     }
                                                 },
-                                            verticalAlignment = Alignment.Top
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             val selected =
                                                 if (uiState.selectedLocation != null)
@@ -497,13 +496,10 @@ fun LocationPickerScreen(
                                             }
                                             Text(
                                                 text = places[location].title,
-                                                style = MaterialTheme.typography.bodyMedium.copy(
-                                                    lineHeight = 20.sp,
+                                                style = MaterialTheme.typography.bodySmall.copy(
                                                     color = Color.White,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 16.sp
                                                 ),
-                                                modifier = Modifier.padding(start = 10.dp)
+                                                modifier = Modifier.padding(start = 10.dp).fillMaxHeight()
                                             )
                                         }
                                     }
@@ -546,11 +542,7 @@ fun LocationPickerScreen(
                                     ) {
                                         Text(
                                             text = stringResource(R.string.continue_text),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                color = Color.White,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 18.sp
-                                            ),
+                                            style = MaterialTheme.typography.titleMedium,
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
@@ -703,17 +695,6 @@ fun CustomRadioButton(
                     .background(color = Color.Black, shape = CircleShape)
             )
         }
-    }
-}
-
-private val placemarkTapListener = object : MapObjectTapListener {
-    override fun onMapObjectTap(mapObject: MapObject, point: Point): Boolean {
-        (mapObject.userData as? Location)?.let { place ->
-            // Handle tap
-            // Visual feedback
-
-        }
-        return true // Consume the event
     }
 }
 

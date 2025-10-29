@@ -11,4 +11,5 @@ data class User(
     val name: String? = null,
     val surname: String? = null,
     val banned: Boolean = false,
+    val favourites: List<String> = listOf(),
 )

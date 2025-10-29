@@ -78,8 +78,8 @@ fun MainScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val isLoggedIn by bottomSheetViewModel.isSignedIn().collectAsState(initial = false)
-    val drawerMinOffsetAbs = -with(LocalDensity.current) { (-260).dp.toPx() }.dp
-    val width = 260.dp
+    val drawerMinOffsetAbs = -with(LocalDensity.current) { (-230).dp.toPx() }.dp
+    val width = 230.dp
     val scrollState = rememberScrollState()
     val items =
         listOf(
@@ -118,7 +118,7 @@ fun MainScreen(
                 ModalDrawerSheet(
                     drawerState = drawerState,
                     drawerShape = RectangleShape,
-                    modifier = Modifier.requiredWidth(260.dp),
+                    modifier = Modifier.requiredWidth(230.dp),
                     drawerContainerColor = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     ColumnScrollbar(

@@ -78,16 +78,16 @@ fun BottomBar(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd).zIndex(10f)
-                                    .offset(x = 8.dp, y = (-6).dp)
+                                    .offset(x = 8.dp)
                                     .size(18.dp)
-                                    .background(Color.Red, shape = CircleShape),
+                                    .background(Color(0xFFfd2624), shape = CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 val amount = bucketState.dishes.sumOf { it.quantity }
                                 Text(
                                     text = amount.toString(),
                                     color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                                    style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1
                                 )
                             }
@@ -109,12 +109,12 @@ fun BottomBar(
                         val price = bucketState.dishes.sumOf { it.price.price.toDouble() * it.quantity }
                         Text(
                             text = "$price руб.",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp)
+                            style = MaterialTheme.typography.labelLarge
                         )
                     } else {
                         Text(
                             text = navItem.text,
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp)
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 },

@@ -63,69 +63,6 @@ import kotlinx.coroutines.launch
 import my.nanihadesuka.compose.ColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
 
-//@Composable
-//fun DrawerContent() {
-//    val drawerState = rememberDrawerState(DrawerValue.Closed)
-//    val scrollState = rememberScrollState()
-//    val items =
-//        listOf(
-//            R.drawable.account,
-//            R.drawable.ballot,
-//            R.drawable.bag,
-//            R.drawable.history,
-//            R.drawable.email,
-//        )
-//    val itemsRoutes =
-//        listOf(
-//            GraphRoutes.Profile.route,
-//            GraphRoutes.MainScreen.route,
-//            GraphRoutes.Profile.route,
-//            GraphRoutes.Profile.route,
-//            GraphRoutes.Profile.route,
-//        )
-//    val itemsText = stringArrayResource(R.array.left_items)
-//    val scope = rememberCoroutineScope()
-//    ModalDrawerSheet(
-//        drawerState = drawerState,
-//        drawerShape = RectangleShape,
-//        modifier = Modifier.requiredWidth(260.dp),
-//        drawerContainerColor = MaterialTheme.colorScheme.primaryContainer
-//    ) {
-//        ColumnScrollbar(
-//            state = scrollState,
-//            settings = ScrollbarSettings.Default.copy(
-//                thumbUnselectedColor = Color(0xFF000000),
-//                thumbSelectedColor = Color(0xFF000000),
-//                thumbThickness = 3.dp,
-//                hideDisplacement = 0.dp,
-//                durationAnimationMillis = 400,
-//                hideDelayMillis = 2000,
-//            ),
-//        ) {
-//            Column(
-//                modifier = Modifier
-//                    .verticalScroll(scrollState)
-//                    .fillMaxWidth().padding(top = 10.dp)
-//            ) {
-//                items.forEachIndexed { index, item ->
-//                    AnimatedDrawerItem(
-//                        text = itemsText[index],
-//                        icon = painterResource(items[index]),
-//                        index = index,
-//                        drawerState = drawerState,
-//                        onItemClick = {
-//                            scope.launch {
-//                                drawerState.close()
-//                            }
-//                        }
-//                    )
-//                }
-//            }
-//        }
-//    }
-//}
-
-
 @Composable
 fun AnimatedDrawerItem(
     text: String,
@@ -137,7 +74,7 @@ fun AnimatedDrawerItem(
     onItemClick: () -> Unit
 ) {
     val bucketState by bucketViewModel.bucket.collectAsState()
-    val initialOffset = 260.dp
+    val initialOffset = 230.dp
     var shouldAnimate by remember { mutableStateOf(false) }
     val messages by messagesViewModel.messagesStatus.collectAsState()
 
@@ -188,7 +125,7 @@ fun AnimatedDrawerItem(
                         Text(
                             text = amount.toString(),
                             color = Color.White,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelSmall,
                             maxLines = 1
                         )
                     }
@@ -200,15 +137,15 @@ fun AnimatedDrawerItem(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd).zIndex(10f)
-                                .offset(x = 8.dp, y = (-6).dp)
+                                .offset(x = 8.dp)
                                 .size(16.dp)
-                                .background(Color.Red, shape = CircleShape),
+                                .background(Color(0xFFfd2624), shape = CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = amount.toString(),
                                 color = Color.White,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1
                             )
                         }
@@ -217,18 +154,20 @@ fun AnimatedDrawerItem(
                 Icon(painter = icon, contentDescription = null)
             }
             Spacer(Modifier.width(12.dp))
-            Text(text)
+            Text(
+                text=text,
+                style = MaterialTheme.typography.bodyMedium
+            )
             if (text == stringResource(R.string.bucket) && bucketState.dishes.isNotEmpty()) {
                 Spacer(Modifier.width(12.dp))
                 Box(
-                    modifier = Modifier.background(color = Color.Red)
+                    modifier = Modifier.background(color = Color(0xFFfd2624))
                         .padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
                     val price = bucketState.dishes.sumOf { it.price.price.toDouble() * it.quantity }
                     Text(
                         text = "$price руб.",
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )

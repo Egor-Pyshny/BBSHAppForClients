@@ -61,7 +61,6 @@ fun PhoneNumberTextField(
             maxLines = maxLines,
             textStyle = MaterialTheme.typography.headlineSmall.copy(
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold
             ),
             keyboardOptions = keyboardOptions,
             visualTransformation = visualTransformation,
@@ -81,7 +80,7 @@ fun PhoneNumberTextField(
                             Text(
                                 text = stringResource(label),
                                 modifier = Modifier.fillMaxWidth(),
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                                style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.SemiBold
                                 ),
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,

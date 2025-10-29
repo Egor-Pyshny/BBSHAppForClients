@@ -117,18 +117,15 @@ fun AuthBottomSheet(
                 .padding(horizontal = windowSizeProvider.getEdgeSpacing()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(
-                Modifier.padding(top = 24.dp)
-            )
             Image(
                 painter = painterResource(R.drawable.auth),
                 contentDescription = null,
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier.size(72.dp).padding(top = 24.dp),
                 contentScale = ContentScale.FillBounds
             )
             Text(
                 text = "Авторизация",
-                style = MaterialTheme.typography.headlineLarge.copy(
+                style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
                 modifier = Modifier.padding(bottom = 8.dp, top = 24.dp)
@@ -136,9 +133,8 @@ fun AuthBottomSheet(
             if (phoneStage) {
                 Text(
                     text = stringResource(R.string.auth_text),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.W500
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Normal
                     ),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(
@@ -173,9 +169,8 @@ fun AuthBottomSheet(
             } else {
                 Text(
                     text = stringResource(R.string.code_sended),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.W500
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Normal
                     ),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(
@@ -188,7 +183,6 @@ fun AuthBottomSheet(
                     is FirebaseResponse.Success -> {
 
                     }
-
                     is FirebaseResponse.Loading -> {
                         val rememberLoadingScalyController = rememberDotsLoadingController()
                         rememberLoadingScalyController.updateSelectedDotsDuration(600)
@@ -196,7 +190,6 @@ fun AuthBottomSheet(
                         rememberLoadingScalyController.updateSelectedDotsSize(15.dp)
                         LoadingScaly(controller = rememberLoadingScalyController)
                     }
-
                     else -> {
                         if (otpValidationResponse is FirebaseResponse.Failure) {
                             error = true
@@ -240,6 +233,7 @@ fun AuthBottomSheet(
                         ).fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Normal,
                             color = Color(0xFFa54c57)
                         ),
                     )
@@ -265,7 +259,7 @@ fun AuthBottomSheet(
                     )
                     Text(
                         text = stringResource(R.string.offerta),
-                        style = MaterialTheme.typography.titleSmall.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.W500
                         ),
                         modifier = Modifier.padding(start = 8.dp)
@@ -314,10 +308,8 @@ fun AuthBottomSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.get_sms),
-                            style = MaterialTheme.typography.titleLarge.copy(
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp
                             ),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f, fill = false),
@@ -357,10 +349,8 @@ fun AuthBottomSheet(
                         ) {
                             Text(
                                 text = stringResource(R.string.resend_sms),
-                                style = MaterialTheme.typography.titleLarge.copy(
+                                style = MaterialTheme.typography.titleMedium.copy(
                                     color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 18.sp
                                 ),
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
@@ -368,9 +358,9 @@ fun AuthBottomSheet(
                             if (!uiState.isActive) {
                                 Text(
                                     text = "Через ${uiState.remainingTime} секунд",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                    style = MaterialTheme.typography.bodySmall.copy(
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        fontWeight = FontWeight.SemiBold,
                                     ),
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
@@ -410,10 +400,9 @@ fun AuthBottomSheet(
                         )
                         Text(
                             text = stringResource(R.string.change_phone),
-                            style = MaterialTheme.typography.titleLarge.copy(
+                            style = MaterialTheme.typography.titleMedium.copy(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp
+                                fontWeight = FontWeight.ExtraBold
                             ),
                             textAlign = TextAlign.Start,
                             modifier = Modifier.weight(1f, fill = false),
