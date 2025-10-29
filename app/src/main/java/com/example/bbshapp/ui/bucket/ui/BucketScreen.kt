@@ -449,7 +449,7 @@ fun BucketScreen(
     ShowDialog(
         bucketViewModel = bucketViewModel,
         cleanState = {
-            dialogState = DialogState.CLEAN
+            dialogState = DialogState.NONE
         },
         dialogState = dialogState
     )

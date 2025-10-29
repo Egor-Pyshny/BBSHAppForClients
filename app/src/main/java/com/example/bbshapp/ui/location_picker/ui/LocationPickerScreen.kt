@@ -3,6 +3,7 @@ package com.example.bbshapp.ui.location_picker.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.PointF
@@ -80,7 +81,9 @@ import com.example.bbshapp.di.BroadcastEntryPoint
 import com.example.bbshapp.domain.models.Location
 import com.example.bbshapp.ui.GraphRoutes
 import com.example.bbshapp.ui.location_picker.viewmodel.LocationPickerViewModel
+import com.example.bbshapp.ui.utils.ApplicationState
 import com.example.bbshapp.ui.utils.ScreenDimensions
+import com.example.bbshapp.ui.utils.WindowSizeProvider
 import com.example.bbshapp.utils.FirebaseResponse
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -102,6 +105,7 @@ import com.yandex.mapkit.map.MapObjectTapListener
 import com.yandex.mapkit.mapview.MapView
 import com.yandex.runtime.image.ImageProvider
 import dagger.hilt.android.EntryPointAccessors
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -109,7 +113,6 @@ import my.nanihadesuka.compose.LazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
 import kotlin.math.round
 
-@OptIn(ExperimentalComposeUiApi::class)
 @SuppressLint("UnrememberedMutableState")
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
@@ -132,7 +135,6 @@ fun LocationPickerScreen(
     }
     val locations by viewModel.locations.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
-    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -144,39 +146,15 @@ fun LocationPickerScreen(
         }
     }
 
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-        onResult = { permissions ->
-            val permissionsGranted = permissions.values.reduce { acc, isPermissionGranted ->
-                acc && isPermissionGranted
-            }
-            if (permissionsGranted) {
-                myMapView.value?.let {
-                    viewModel.setPendingLocation(true)
-                    focusOnUserLocation(it, fusedLocationClient) {
-                        viewModel.setPendingLocation(false)
-                    }
-                }
-            } else {
-                viewModel.setShowPermissionDeniedDialog(true)
-            }
-        }
-    )
     val tapListener = remember {
         PlacemarkTapListener { location ->
             viewModel.setSelectedLocation(location)
         }
     }
 
-    val rememberLoadingScalyController = rememberDotsLoadingController()
-    rememberLoadingScalyController.updateSelectedDotsDuration(600)
-    rememberLoadingScalyController.updateSelectedDotsColor(Color.White)
-    rememberLoadingScalyController.updateSelectedDotsSize(15.dp)
-
     val windowSizeProvider = entryPoint.windowSizeProvider()
     val dimensions = windowSizeProvider.getScreenDimensions()
     val height = getLocationsPickerHeight(dimensions)
-    val scrollState = rememberLazyListState()
 
     LaunchedEffect(key1 = uiState.selectedLocation) {
         if (uiState.selectedLocation != null) {
@@ -274,283 +252,21 @@ fun LocationPickerScreen(
                     horizontalAlignment = Alignment.End,
 
                 ) {
-                    Box(modifier = Modifier
-                        .padding(end = 16.dp, bottom = 20.dp)
-                        .width(35.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .hazeEffect(hazeState) {
-                            backgroundColor = Color(0xDF000000)
-                            blurRadius = 5.dp
-                            blurEnabled = true
-                        },
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Column(modifier = Modifier
-                            .background(
-                                color = Color(0xDF000000),
-                                shape = MaterialTheme.shapes.small
-                            )
-                        ) {
-                            IconButton(
-                                modifier = Modifier.height(35.dp),
-                                onClick = {
-                                    val cameraPosition = myMapView.value?.mapWindow?.map?.cameraPosition
-                                    if (cameraPosition != null) {
-                                        val currentZoom = cameraPosition.zoom
-                                        myMapView.value?.mapWindow?.map?.move(
-                                            CameraPosition(
-                                                cameraPosition.target,
-                                                currentZoom + 1f,
-                                                cameraPosition.azimuth,
-                                                cameraPosition.tilt
-                                            ),
-                                            Animation(Animation.Type.SMOOTH, 0.3f),
-                                            null
-                                        )
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Default.Add,
-                                    contentDescription = "Zoom In",
-                                    tint = Color.White,
-                                )
-                            }
+                    MapControls(
+                        viewModel = viewModel,
+                        context = context,
+                        hazeState = hazeState,
+                        myMapView = myMapView.value,
+                    )
 
-                            IconButton(
-                                modifier = Modifier.height(35.dp),
-                                onClick = {
-                                    val cameraPosition = myMapView.value?.mapWindow?.map?.cameraPosition
-                                    if (cameraPosition != null) {
-                                        val currentZoom = cameraPosition.zoom
-                                        myMapView.value?.mapWindow?.map?.move(
-                                            CameraPosition(
-                                                cameraPosition.target,
-                                                currentZoom - 1f,
-                                                cameraPosition.azimuth,
-                                                cameraPosition.tilt
-                                            ),
-                                            Animation(Animation.Type.SMOOTH, 0.3f),
-                                            null
-                                        )
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.minus),
-                                    contentDescription = "Zoom In",
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    }
-
-                    Box(modifier = Modifier
-                        .padding(end = 16.dp, bottom = 20.dp)
-                        .width(35.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .hazeEffect(hazeState) {
-                            backgroundColor = Color(0xDF000000)
-                            blurRadius = 5.dp
-                            blurEnabled = true
-                        },
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Column(modifier = Modifier
-                            .background(
-                                color = Color(0xDF000000),
-                                shape = MaterialTheme.shapes.small
-                            )
-                        ) {
-                            IconButton(
-                                modifier = Modifier.height(35.dp),
-                                onClick = {
-                                    val locationPermissions = arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                    )
-                                    if (ContextCompat.checkSelfPermission(
-                                            context, Manifest.permission.ACCESS_FINE_LOCATION
-                                    ) == PackageManager.PERMISSION_GRANTED) {
-                                        myMapView.value?.let {
-                                            viewModel.setPendingLocation(true)
-                                            focusOnUserLocation(it, fusedLocationClient) {
-                                                viewModel.setPendingLocation(false)
-                                            }
-                                        }
-                                    } else {
-                                        locationPermissionLauncher.launch(locationPermissions)
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.my_location),
-                                    contentDescription = "Zoom In",
-                                    tint = Color.White,
-                                )
-                            }
-                        }
-                    }
-                    Box(modifier = Modifier
-                        .fillMaxSize()
-                        .clip(
-                            MaterialTheme.shapes.large.copy(
-                                bottomEnd = CornerSize(0.dp),
-                                bottomStart = CornerSize(0.dp)
-                            )
-                        )
-                        .hazeEffect(hazeState) {
-                            backgroundColor = Color(0xDF000000)
-                            blurRadius = 5.dp
-                            blurEnabled = true
-                        },
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Box(modifier = Modifier
-                            .fillMaxSize()
-                            .zIndex(2f)
-                            .clip(
-                                MaterialTheme.shapes.large.copy(
-                                    bottomEnd = CornerSize(0.dp),
-                                    bottomStart = CornerSize(0.dp)
-                                )
-                            )
-                            .pointerInteropFilter { true }
-                        ){}
-                        Column(modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                color = Color(0xDF000000),
-                            )
-                            .zIndex(5f)
-                            .padding(
-                                start = windowSizeProvider.getEdgeSpacing(),
-                                end = windowSizeProvider.getEdgeSpacing()
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(R.string.where_pick),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold
-                                ),
-                                modifier = Modifier.padding(top = 15.dp)
-                            )
-                            LazyColumnScrollbar(
-                                state = scrollState,
-                                settings = ScrollbarSettings.Default.copy(
-                                    thumbUnselectedColor = Color(0xFF9a9f9a),
-                                    thumbSelectedColor = Color(0xFF9a9f9a),
-                                    thumbThickness = 3.dp,
-                                    hideDisplacement = 0.dp,
-                                    durationAnimationMillis = 400,
-                                    hideDelayMillis = 2000,
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(top = 10.dp)
-                                    .fillMaxWidth()
-                            ) {
-                                LazyColumn(
-                                    state = scrollState,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight(),
-                                ) {
-                                    items(places.size) { location ->
-                                        val top =
-                                            if (location == 0)
-                                                0.dp
-                                            else
-                                                13.dp
-                                        val bottom =
-                                            if (location == places.size)
-                                                10.dp
-                                            else
-                                                0.dp
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(top = top, bottom = bottom)
-                                                .pointerInput(Unit) {
-                                                    detectTapGestures {
-                                                        viewModel.setSelectedLocation(places[location])
-                                                    }
-                                                },
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            val selected =
-                                                if (uiState.selectedLocation != null)
-                                                    uiState.selectedLocation!!.id == places[location].id
-                                                else
-                                                    false
-                                            Box(
-                                                modifier = Modifier.fillMaxHeight(),
-                                                contentAlignment = Alignment.TopCenter
-                                            ) {
-                                                CustomRadioButton(
-                                                    selected = selected,
-                                                    onClick = {
-                                                        viewModel.setSelectedLocation(places[location])
-                                                    },
-                                                )
-                                            }
-                                            Text(
-                                                text = places[location].title,
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    color = Color.White,
-                                                ),
-                                                modifier = Modifier.padding(start = 10.dp).fillMaxHeight()
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Button(
-                                onClick = {
-                                    if (!uiState.pendingLocation) {
-                                        if (uiState.selectedLocation != null) {
-                                            appState.setLocation(uiState.selectedLocation!!)
-                                            navController.navigate(GraphRoutes.MainScreen.route) {
-                                                popUpTo(0)
-                                            }
-                                        } else {
-                                            viewModel.setShowLocationIsNullDialog(true)
-                                        }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Black,
-                                    contentColor = Color.White
-                                ),
-                                contentPadding = PaddingValues(
-                                    top = ButtonDefaults.ContentPadding.calculateTopPadding()+7.dp,
-                                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding()+7.dp,
-                                    start = windowSizeProvider.getEdgeSpacing(),
-                                    end = windowSizeProvider.getEdgeSpacing(),
-                                ),
-                                shape = MaterialTheme.shapes.medium,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 5.dp, bottom = 20.dp + windowSizeProvider.getPaddings().calculateBottomPadding())
-                            ) {
-                                if (uiState.pendingLocation) {
-                                    LoadingScaly(controller = rememberLoadingScalyController)
-                                } else {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.continue_text),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    LocationsPanel(
+                        viewModel = viewModel,
+                        hazeState = hazeState,
+                        navController = navController,
+                        windowSizeProvider = windowSizeProvider,
+                        places = places,
+                        appState = appState,
+                    )
                 }
             }
             if (uiState.showLocationIsNullDialog) {
@@ -623,6 +339,324 @@ fun LocationPickerScreen(
         }
         is FirebaseResponse.Failure -> {
 
+        }
+    }
+}
+
+@Composable
+fun LocationsPanel(
+    hazeState: HazeState,
+    windowSizeProvider: WindowSizeProvider,
+    places: List<Location>,
+    viewModel: LocationPickerViewModel,
+    navController: NavController,
+    appState: ApplicationState,
+) {
+    val scrollState = rememberLazyListState()
+    val uiState by viewModel.uiState.collectAsState()
+
+    val rememberLoadingScalyController = rememberDotsLoadingController()
+    rememberLoadingScalyController.updateSelectedDotsDuration(600)
+    rememberLoadingScalyController.updateSelectedDotsColor(Color.White)
+    rememberLoadingScalyController.updateSelectedDotsSize(15.dp)
+
+    Box(
+        modifier = Modifier
+        .fillMaxSize()
+        .clip(
+            MaterialTheme.shapes.large.copy(
+                bottomEnd = CornerSize(0.dp),
+                bottomStart = CornerSize(0.dp)
+            )
+        )
+        .hazeEffect(hazeState) {
+            backgroundColor = Color(0xDF000000)
+            blurRadius = 5.dp
+            blurEnabled = true
+        },
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Column(modifier = Modifier
+            .fillMaxSize()
+            .background(
+                color = Color(0xDF000000),
+            )
+            .zIndex(5f)
+            .padding(
+                start = windowSizeProvider.getEdgeSpacing(),
+                end = windowSizeProvider.getEdgeSpacing()
+            )
+        ) {
+            Text(
+                text = stringResource(R.string.where_pick),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold
+                ),
+                modifier = Modifier.padding(top = 15.dp)
+            )
+            LazyColumnScrollbar(
+                state = scrollState,
+                settings = ScrollbarSettings.Default.copy(
+                    thumbUnselectedColor = Color(0xFF9a9f9a),
+                    thumbSelectedColor = Color(0xFF9a9f9a),
+                    thumbThickness = 3.dp,
+                    hideDisplacement = 0.dp,
+                    durationAnimationMillis = 400,
+                    hideDelayMillis = 2000,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 10.dp)
+                    .fillMaxWidth()
+            ) {
+                LazyColumn(
+                    state = scrollState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(),
+                ) {
+                    items(places.size) { location ->
+                        val top =
+                            if (location == 0)
+                                0.dp
+                            else
+                                13.dp
+                        val bottom =
+                            if (location == places.size)
+                                10.dp
+                            else
+                                0.dp
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = top, bottom = bottom)
+                                .pointerInput(Unit) {
+                                    detectTapGestures {
+                                        viewModel.setSelectedLocation(places[location])
+                                    }
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val selected =
+                                if (uiState.selectedLocation != null)
+                                    uiState.selectedLocation!!.id == places[location].id
+                                else
+                                    false
+                            Box(
+                                modifier = Modifier.fillMaxHeight(),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                CustomRadioButton(
+                                    selected = selected,
+                                    onClick = {
+                                        viewModel.setSelectedLocation(places[location])
+                                    },
+                                )
+                            }
+                            Text(
+                                text = places[location].title,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = Color.White,
+                                ),
+                                modifier = Modifier.padding(start = 10.dp).fillMaxHeight()
+                            )
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    if (!uiState.pendingLocation) {
+                        if (uiState.selectedLocation != null) {
+                            appState.setLocation(uiState.selectedLocation!!)
+                            navController.navigate(GraphRoutes.MainScreen.route) {
+                                popUpTo(0)
+                            }
+                        } else {
+                            viewModel.setShowLocationIsNullDialog(true)
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Black,
+                    contentColor = Color.White
+                ),
+                contentPadding = PaddingValues(
+                    top = ButtonDefaults.ContentPadding.calculateTopPadding()+7.dp,
+                    bottom = ButtonDefaults.ContentPadding.calculateBottomPadding()+7.dp,
+                    start = windowSizeProvider.getEdgeSpacing(),
+                    end = windowSizeProvider.getEdgeSpacing(),
+                ),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 5.dp,
+                        bottom = 20.dp + windowSizeProvider.getPaddings().calculateBottomPadding()
+                    ).height(53.dp)
+            ) {
+                if (uiState.pendingLocation) {
+                    LoadingScaly(controller = rememberLoadingScalyController)
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.continue_text),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MapControls(
+    hazeState: HazeState,
+    myMapView: MapView?,
+    viewModel: LocationPickerViewModel,
+    context: Context,
+) {
+    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+        onResult = { permissions ->
+            val permissionsGranted = permissions.values.reduce { acc, isPermissionGranted ->
+                acc && isPermissionGranted
+            }
+            if (permissionsGranted) {
+                myMapView?.let {
+                    viewModel.setPendingLocation(true)
+                    focusOnUserLocation(it, fusedLocationClient) {
+                        viewModel.setPendingLocation(false)
+                    }
+                }
+            } else {
+                viewModel.setShowPermissionDeniedDialog(true)
+            }
+        }
+    )
+
+    Box(modifier = Modifier
+        .padding(end = 16.dp, bottom = 20.dp)
+        .width(35.dp)
+        .clip(MaterialTheme.shapes.small)
+        .hazeEffect(hazeState) {
+            backgroundColor = Color(0xDF000000)
+            blurRadius = 5.dp
+            blurEnabled = true
+        },
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Column(modifier = Modifier
+            .background(
+                color = Color(0xDF000000),
+                shape = MaterialTheme.shapes.small
+            )
+        ) {
+            IconButton(
+                modifier = Modifier.height(35.dp),
+                onClick = {
+                    val cameraPosition = myMapView?.mapWindow?.map?.cameraPosition
+                    if (cameraPosition != null) {
+                        val currentZoom = cameraPosition.zoom
+                        myMapView?.mapWindow?.map?.move(
+                            CameraPosition(
+                                cameraPosition.target,
+                                currentZoom + 1f,
+                                cameraPosition.azimuth,
+                                cameraPosition.tilt
+                            ),
+                            Animation(Animation.Type.SMOOTH, 0.3f),
+                            null
+                        )
+                    }
+                }
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = "Zoom In",
+                    tint = Color.White,
+                )
+            }
+
+            IconButton(
+                modifier = Modifier.height(35.dp),
+                onClick = {
+                    val cameraPosition = myMapView?.mapWindow?.map?.cameraPosition
+                    if (cameraPosition != null) {
+                        val currentZoom = cameraPosition.zoom
+                        myMapView?.mapWindow?.map?.move(
+                            CameraPosition(
+                                cameraPosition.target,
+                                currentZoom - 1f,
+                                cameraPosition.azimuth,
+                                cameraPosition.tilt
+                            ),
+                            Animation(Animation.Type.SMOOTH, 0.3f),
+                            null
+                        )
+                    }
+                }
+            ) {
+                Icon(
+                    painterResource(R.drawable.minus),
+                    contentDescription = "Zoom In",
+                    tint = Color.White
+                )
+            }
+        }
+    }
+
+    Box(modifier = Modifier
+        .padding(end = 16.dp, bottom = 20.dp)
+        .width(35.dp)
+        .clip(MaterialTheme.shapes.small)
+        .hazeEffect(hazeState) {
+            backgroundColor = Color(0xDF000000)
+            blurRadius = 5.dp
+            blurEnabled = true
+        },
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Column(modifier = Modifier
+            .background(
+                color = Color(0xDF000000),
+                shape = MaterialTheme.shapes.small
+            )
+        ) {
+            IconButton(
+                modifier = Modifier.height(35.dp),
+                onClick = {
+                    val locationPermissions = arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                    )
+                    if (ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.ACCESS_FINE_LOCATION
+                        ) == PackageManager.PERMISSION_GRANTED) {
+                        myMapView?.let {
+                            viewModel.setPendingLocation(true)
+                            focusOnUserLocation(it, fusedLocationClient) {
+                                viewModel.setPendingLocation(false)
+                            }
+                        }
+                    } else {
+                        locationPermissionLauncher.launch(locationPermissions)
+                    }
+                }
+            ) {
+                Icon(
+                    painterResource(R.drawable.my_location),
+                    contentDescription = "Zoom In",
+                    tint = Color.White,
+                )
+            }
         }
     }
 }
