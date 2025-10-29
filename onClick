@@ -1,8 +1,0 @@
-onClick = {
-    scope.launch {
-        bucketModalSheetState.show()
-        if (!isLoggedIn) {
-            sheetStateViewModel.setSheet(SheetType.Auth)
-        }
-    }
-} 
