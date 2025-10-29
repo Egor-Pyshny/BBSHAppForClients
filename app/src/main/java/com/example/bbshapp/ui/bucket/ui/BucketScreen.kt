@@ -1260,10 +1260,7 @@ fun PayMethodPicker(
             ),
         ) {
             TextField(
-                modifier = Modifier.menuAnchor(
-                    type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                    enabled = true
-                ).fillMaxWidth(),
+                modifier = Modifier.menuAnchor().fillMaxWidth(),
                 state = state,
                 shape = MaterialTheme.shapes.medium,
                 readOnly = true,
